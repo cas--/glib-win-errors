@@ -82,16 +82,27 @@ cd ..
 
 ```
 glib-win-errors/
-├── glib-source/              # Submodule: glib 2.86.3
-│   └── glib/giowin32.c      # Edit this file
+├── README.md
+├── PATCH_WORKFLOW.md         # This file
+├── NEXT_STEPS.md
+├── AGENT.md                  # Agent instructions
+├── docs/
+│   ├── analysis/            # Deep-dive analysis docs
+│   ├── archived/            # Historical/obsolete docs
+│   └── DEBUGGING_GUIDE.md
+├── generate-patch.sh        # Generate patch from submodule changes
+├── switch-patch.sh          # Switch between patch variants
+├── rebuild-and-test.sh      # Main build and test workflow
+├── winssh                   # SSH wrapper for Windows VM
+├── winscp                   # SCP wrapper for Windows VM
 ├── patches/
 │   ├── 003-fix-socket-reregistration.patch
 │   ├── 003-fix-socket-reregistration-debug.patch
 │   ├── active.patch         # Symlink (not tracked in git)
-│   └── giowin32.c.orig      # Reference (can be removed now)
-├── generate-patch.sh         # Generate patches from submodule
-├── switch-patch.sh           # Switch between patch variants
-└── rebuild-and-test.sh       # Deploy and test patches
+│   └── test-socket-reregistration.c
+├── shared/                  # Windows VM shared folder
+├── glib-source/             # Submodule: glib 2.86.3
+└── docker-compose.yml
 ```
 
 ## Benefits of Submodule Approach

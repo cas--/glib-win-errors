@@ -23,18 +23,17 @@ glib-win-errors/
 ├── docker-compose.yml           # Windows 11 VM via dockurr/windows
 ├── winssh                       # SSH wrapper (requires sshpass)
 ├── winscp                       # SCP wrapper (requires sshpass)
+├── generate-patch.sh            # Generate patch from glib-source changes
+├── switch-patch.sh              # Switch between patch variants
 ├── rebuild-and-test.sh          # Main workflow: patch → build → test
-├── run-windows-tests.sh         # Run tests only (no rebuild)
-├── sync-glib-source.sh          # Sync GLib source files
 ├── oem/
 │   └── install.bat              # Auto-runs on first boot (enables OpenSSH)
+├── patches/                     # Patch files and test code
 └── shared/
     ├── setup-windows.ps1        # Main setup script (run in Windows)
     ├── rebuild-glib.ps1         # Rebuild GLib with patches
     ├── test-with-pytest.ps1     # Run pytest test suite
-    ├── test_glib_with_pytest.py # Pytest version of tests
-    └── glib-source/
-        └── giowin32.c           # Edited GLib source (patched version)
+    └── test_glib_with_pytest.py # Pytest version of tests
 ```
 
 ## Development Workflow
@@ -238,16 +237,17 @@ Before making changes:
 
 - `./winssh` - SSH into Windows container (wraps sshpass)
 - `./winscp <src> <dst>` - Copy files to/from Windows (wraps sshpass)
+- `./generate-patch.sh <name>` - Generate patch from glib-source/ submodule changes
+- `./switch-patch.sh [variant]` - Switch between patch variants
+  - No args: List available patches
+  - With variant name: Switch active patch
+  - `--rebuild`: Also rebuild after switching
 - `./rebuild-and-test.sh [mode]` - Main workflow script
   - `all` (default) - Build and test
   - `test` - Test only
   - `build` - Build only
   - `debug` - Build and run debug script
   - `patch` - Deploy patch only
-- `./run-windows-tests.sh` - Run tests without rebuilding
-- `./sync-glib-source.sh [direction]` - Sync GLib source files
-  - `to-shared` - Copy from Windows to `./shared/glib-source/`
-  - `from-shared` - Copy from `./shared/glib-source/` to Windows
 
 ### Windows PowerShell Scripts
 
