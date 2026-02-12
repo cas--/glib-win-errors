@@ -8,16 +8,33 @@ Minimal reproduction and fix development for GLib's broken socket event delivery
 
 GLib's `giowin32.c` fails to deliver socket events after `source_remove`/`io_add_watch` cycles, causing 120+ second hangs waiting for write (OUT) events that never arrive.
 
+## Prerequisites
+
+- Docker with KVM support
+- `sshpass` for automated SSH (used by winssh/winscp wrappers)
+  ```bash
+  sudo apt install sshpass  # Ubuntu/Debian
+  ```
+
 ## Project Structure
 
 ```
 glib-win-errors/
-├── docker-compose.yml        # Windows 11 VM via dockurr/windows
+├── docker-compose.yml           # Windows 11 VM via dockurr/windows
+├── winssh                       # SSH wrapper (requires sshpass)
+├── winscp                       # SCP wrapper (requires sshpass)
+├── rebuild-and-test.sh          # Main workflow: patch → build → test
+├── run-windows-tests.sh         # Run tests only (no rebuild)
+├── sync-glib-source.sh          # Sync GLib source files
 ├── oem/
-│   └── install.bat           # Auto-runs on first boot (enables OpenSSH)
+│   └── install.bat              # Auto-runs on first boot (enables OpenSSH)
 └── shared/
-    ├── setup-windows.ps1     # Main setup script (run manually in admin PowerShell)
-    └── test_glib_socket_bug.py  # Six tests reproducing the bug
+    ├── setup-windows.ps1        # Main setup script (run in Windows)
+    ├── rebuild-glib.ps1         # Rebuild GLib with patches
+    ├── test-with-pytest.ps1     # Run pytest test suite
+    ├── test_glib_with_pytest.py # Pytest version of tests
+    └── glib-source/
+        └── giowin32.c           # Edited GLib source (patched version)
 ```
 
 ## Development Workflow
@@ -28,15 +45,23 @@ docker compose up -d
 ```
 
 Access options:
-- SSH: `ssh user@localhost -p 2222` (after Windows finishes installing)
+- SSH: `./winssh` (after Windows finishes installing)
 - Browser: http://localhost:8006
-- RDP: `xfreerdp /v:localhost:3389 /u:user`
+- RDP: `xfreerdp /v:localhost /u:docker /p:admin`
+
+**Default credentials:** username `docker`, password `admin`
 
 ### 2. Setup Environment (First Time)
 
-Inside Windows (admin PowerShell):
+SSH into Windows and run setup:
+```bash
+./winssh
+```
+
+Then inside Windows PowerShell:
 ```powershell
-Z:\shared\setup-windows.ps1
+cd C:\Users\Docker\Desktop\Shared
+.\setup-windows.ps1
 ```
 
 This installs:
@@ -48,32 +73,72 @@ This installs:
 - gvsbuild (builds GTK/GLib from source)
 - Full GTK3 + GLib + PyGObject stack
 
+The shared folder is mounted at `C:\Users\Docker\Desktop\Shared`.
+
 ### 3. Test → Edit → Rebuild Cycle
 
+**Recommended Workflow (from Linux host):**
+
+```bash
+# 1. Run tests to confirm bug
+./run-windows-tests.sh
+
+# 2. Copy GLib source for editing (first time only)
+./sync-glib-source.sh to-shared
+
+# 3. Edit the GLib source file
+vim ./shared/glib-source/giowin32.c
+
+# 4. Rebuild GLib with patches and test
+./rebuild-and-test.sh
+
+# Repeat steps 3-4 until all tests pass
+```
+
+The `rebuild-and-test.sh` script:
+1. Generates a patch from `shared/glib-source/giowin32.c`
+2. Deploys patch to Windows gvsbuild
+3. Rebuilds GLib (~100-120s)
+4. Runs pytest tests
+5. Displays formatted results
+
+**Alternative: Manual workflow inside Windows:**
+
+```bash
+# SSH into Windows
+./winssh
+```
+
+Then in Windows PowerShell:
 ```powershell
 # Run test to confirm bug
-python Z:\shared\test_glib_socket_bug.py
+cd C:\Users\Docker\Desktop\Shared
+.\test-with-pytest.ps1
 
-# Edit GLib source
-# Location: C:\gtk-build\build\x64\release\glib-2.86.3\glib\giowin32.c
+# Edit GLib source directly (if not using shared/glib-source/)
+# Location: C:\gtk-build\build\x64\release\glib-base\glib\giowin32.c
 
 # Rebuild GLib
-cd C:\gtk-build\github\gvsbuild
-uv run gvsbuild build --clean glib
+.\rebuild-glib.ps1
 
 # Re-test
-python Z:\shared\test_glib_socket_bug.py
+.\test-with-pytest.ps1
 ```
 
 ## Test Suite
 
-`shared/test_glib_socket_bug.py` contains six tests:
-1. Basic OUT event (passes everywhere)
-2. OUT after re-registration (FAILS on Windows - this is the bug)
-3. Rapid re-registration x10 (FAILS on Windows)
-4. Basic IN event (passes everywhere)
-5. IN after re-registration (may fail on Windows)
-6. Raw fd without IOChannel (fails on Windows, expected)
+The test suite (`shared/test_glib_with_pytest.py`) contains six tests:
+
+| Test | Description | Linux | Windows (before fix) |
+|------|-------------|-------|---------------------|
+| 1 | Basic OUT event | ✅ Pass | ✅ Pass |
+| 2 | OUT after re-registration | ✅ Pass | ❌ FAIL (hangs ~10s) |
+| 3 | Rapid re-registration x10 | ✅ Pass | ❌ FAIL (stalls) |
+| 4 | Basic IN event | ✅ Pass | ✅ Pass |
+| 5 | IN after re-registration | ✅ Pass | ⚠️ May fail |
+| 6 | Raw fd without IOChannel | ⏭️ Skip | ❌ Fail (expected) |
+
+**Key insight:** Tests 1 and 4 pass, showing basic functionality works. Tests 2-3 fail, proving the bug is in re-registration.
 
 ## Target Files in GLib
 
@@ -167,10 +232,36 @@ Before making changes:
 4. **Prepare for upstream** - The fix should be submitted to GLib upstream via GitLab
 5. **Consider gvsbuild patch** - Temporary patch for gvsbuild while waiting for upstream merge
 
+## Helper Scripts Reference
+
+### Linux Host Scripts
+
+- `./winssh` - SSH into Windows container (wraps sshpass)
+- `./winscp <src> <dst>` - Copy files to/from Windows (wraps sshpass)
+- `./rebuild-and-test.sh [mode]` - Main workflow script
+  - `all` (default) - Build and test
+  - `test` - Test only
+  - `build` - Build only
+  - `debug` - Build and run debug script
+  - `patch` - Deploy patch only
+- `./run-windows-tests.sh` - Run tests without rebuilding
+- `./sync-glib-source.sh [direction]` - Sync GLib source files
+  - `to-shared` - Copy from Windows to `./shared/glib-source/`
+  - `from-shared` - Copy from `./shared/glib-source/` to Windows
+
+### Windows PowerShell Scripts
+
+Located in `C:\Users\Docker\Desktop\Shared`:
+- `setup-windows.ps1` - One-time environment setup
+- `rebuild-glib.ps1` - Rebuild GLib with patches (called by rebuild-and-test.sh)
+- `test-with-pytest.ps1` - Run pytest test suite with JSON report
+- `add-patch.ps1` - Register patch in gvsbuild config
+
 ## Important Notes
 
-- The `shared/` directory is mounted as `Z:` in Windows
+- The `shared/` directory is mounted at `C:\Users\Docker\Desktop\Shared` in Windows
 - OpenSSH Server is auto-enabled via `oem/install.bat` on first boot
 - Windows installation persists in Docker volume `windows-data`
-- GLib build artifacts: `C:\gtk-build\`
+- GLib build artifacts: `C:\gtk-build\build\x64\release\glib-base\`
 - gvsbuild repo: `C:\gtk-build\github\gvsbuild\`
+- Patches directory: `C:\gtk-build\github\gvsbuild\gvsbuild\patches\glib-base\`

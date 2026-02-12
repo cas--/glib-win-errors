@@ -2,6 +2,32 @@
 
 Minimal reproduction and fix development for GLib's broken socket event delivery on Windows, which prevents Twisted's GI/GTK reactor from working reliably.
 
+## Prerequisites
+
+- Docker with KVM support (for Windows VM)
+- `sshpass` for automated SSH authentication
+  ```bash
+  # Install on Ubuntu/Debian
+  sudo apt install sshpass
+
+  # Install on macOS
+  brew install hudochenkov/sshpass/sshpass
+  ```
+
+## Quick Start
+
+**Bug confirmed!** Run automated tests:
+```bash
+./run-windows-tests.sh
+```
+
+Or rebuild GLib with your patches and test:
+```bash
+./rebuild-and-test.sh
+```
+
+📋 See [TESTING_SETUP.md](TESTING_SETUP.md) for complete testing documentation.
+
 ## The Problem
 
 GLib's Windows socket implementation (`glib/giowin32.c`) fails to deliver socket events after `source_remove`/`io_add_watch` cycles. This causes:
@@ -59,11 +85,32 @@ open http://localhost:8006
 xfreerdp /v:localhost /u:docker /p:admin
 
 # Or via SSH (after Windows finishes installing)
-ssh -o PubkeyAuthentication=no docker@localhost -p 2222
-# Password: admin
+./winssh
 ```
 
 **Default credentials:** username `docker`, password `admin`
+
+### SSH/SCP Helper Scripts
+
+For convenience, use these wrappers instead of typing the full SSH/SCP commands:
+
+```bash
+# SSH into Windows container
+./winssh
+
+# Run a command via SSH
+./winssh "powershell -Command Get-Date"
+
+# Copy file to Windows
+./winscp myfile.txt docker@localhost:C:/Users/Docker/Desktop/Shared/
+
+# Copy file from Windows
+./winscp docker@localhost:C:/path/to/file.txt ./local/path/
+```
+
+These wrappers handle authentication and connection settings automatically.
+
+**Note:** `winssh` and `winscp` require `sshpass` (see Prerequisites above).
 
 To customize, add to [docker-compose.yml](docker-compose.yml):
 ```yaml
@@ -97,21 +144,93 @@ This installs:
 
 After setup completes, iterate quickly with these scripts:
 
+**Option 1: Full Build and Test (Recommended):**
+```bash
+# Rebuild GLib with your patches and run tests
+./rebuild-and-test.sh          # Build and test (default)
+./rebuild-and-test.sh test     # Test only (skip rebuild)
+./rebuild-and-test.sh build    # Build only (skip tests)
+./rebuild-and-test.sh debug    # Build and run debug script
+./rebuild-and-test.sh patch    # Deploy patch only
+
+# This will:
+# 1. Generate patch from shared/glib-source/giowin32.c
+# 2. Deploy patch to Windows gvsbuild
+# 3. Rebuild GLib (~100-120s)
+# 4. Run pytest tests with JSON report
+# 5. Display formatted results
+```
+
+**Option 2: Test Only (No Rebuild):**
+```bash
+# Run tests on Windows and fetch results
+./run-windows-tests.sh
+
+# This will:
+# 1. SSH into Windows VM
+# 2. Run pytest tests with JSON report
+# 3. Copy report back to Linux
+# 4. Display formatted results
+```
+
+**Expected Results (Bug Present):**
+```
+✅ Test 1: Basic OUT event - PASSED
+❌ Test 2: OUT after re-registration - FAILED (hangs ~10s)
+❌ Test 3: Rapid re-registration - FAILED (stalls after 1 cycle)
+```
+
+**Option 3: Inside Windows (SSH or RDP):**
 ```powershell
-# 1. Run test to confirm bug
+# Run pytest version with detailed report
 cd C:\Users\Docker\Desktop\Shared
-.\test-bug.ps1
+.\test-with-pytest.ps1
+```
 
-# 2. Edit GLib source (the bug is in giowin32.c):
-# C:\gtk-build\build\x64\release\glib-2.86.3\glib\giowin32.c
+**Option 4: Manual SSH Session:**
+```bash
+# Connect to Windows
+./winssh
 
-# 3. Rebuild GLib (~2-5 minutes)
-.\rebuild-glib.ps1
+# Then run:
+cd "C:\Users\Docker\Desktop\Shared"
+.\test-with-pytest.ps1
+```
 
-# 4. Test again
-.\test-bug.ps1
+### Fixing the Bug - Iteration Loop
 
-# Repeat steps 2-4 until bug is fixed
+**Quick Iteration (Recommended):**
+```bash
+# 1. Edit the GLib source file
+vim ./shared/glib-source/giowin32.c
+
+# 2. Rebuild and test in one command
+./rebuild-and-test.sh
+
+# That's it! Repeat until all tests pass.
+```
+
+**Manual Step-by-Step:**
+```bash
+# 1. Run tests to confirm bug
+./run-windows-tests.sh
+
+# 2. Copy GLib source for editing (first time only)
+./sync-glib-source.sh to-shared
+
+# 3. Edit the file (giowin32.c is the main target)
+vim ./shared/glib-source/giowin32.c
+
+# 4. Deploy patch and rebuild GLib
+./rebuild-and-test.sh build
+
+# 5. Test again
+./rebuild-and-test.sh test
+
+# Or combine steps 4-5:
+./rebuild-and-test.sh
+
+# Repeat steps 3-5 until all tests pass
 ```
 
 ## Target Files in GLib
