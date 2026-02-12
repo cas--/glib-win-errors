@@ -1,0 +1,3 @@
+[submodule "glib-source"]
+	path = glib-source
+	url = https://gitlab.gnome.org/GNOME/glib.git
