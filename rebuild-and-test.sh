@@ -9,25 +9,24 @@
 #   ./rebuild-and-test.sh patch    # Deploy patch only (no build/test)
 #
 # Workflow:
-#   1. Generates a unified diff patch from shared/glib-source/giowin32.c
-#   2. Deploys the patch to gvsbuild's patches directory on the Windows VM
-#   3. Ensures the patch is registered in gvsbuild's glib.py project config
-#   4. Runs gvsbuild --clean-built --fast-build glib-base glib (~100-120s)
-#   5. Runs the pytest test suite and displays results
+#   1. Deploys the active patch (patches/active.patch) to gvsbuild's patches directory
+#   2. Ensures the patch is registered in gvsbuild's glib.py project config
+#   3. Runs gvsbuild --clean-built --fast-build glib-base glib (~100-120s)
+#   4. Runs the pytest test suite and displays results
 #
 # Prerequisites:
 #   - Windows VM running (docker compose up)
 #   - ./winssh and ./winscp helpers in place
-#   - /tmp/giowin32.c.glib-orig (original unpatched source, cached)
+#   - Active patch selected (use ./switch-patch.sh to switch between variants)
 #   - gvsbuild patch registered (done automatically via add-patch.ps1)
 
 set -e
 
 SHARED_DIR="C:/Users/Docker/Desktop/Shared"
 LOCAL_SHARED="./shared"
+PATCH_FILE="./patches/active.patch"
 PATCH_NAME="003-fix-socket-reregistration.patch"
 REMOTE_PATCH_DIR="C:/gtk-build/github/gvsbuild/gvsbuild/patches/glib-base"
-ORIG_FILE="/tmp/giowin32.c.glib-orig"
 
 MODE="${1:-all}"
 
@@ -45,29 +44,16 @@ case "$MODE" in
         ;;
 esac
 
-# ── Step 1: Generate and deploy patch ─────────────────────────────────
+# ── Step 1: Deploy active patch ───────────────────────────────────────
 if [ "$MODE" != "test" ]; then
-    echo "=== Step 1: Generating patch ==="
-
-    if [ ! -f "$ORIG_FILE" ]; then
-        echo "  ERROR: Original giowin32.c not found at $ORIG_FILE"
-        echo "  Fetch it first:"
-        echo "    ./winscp docker@localhost:C:/gtk-build/build/x64/release/glib-base/glib/giowin32.c $ORIG_FILE"
+    if [ ! -f "$PATCH_FILE" ]; then
+        echo "ERROR: No active patch at $PATCH_FILE"
+        echo "Run: ./switch-patch.sh"
         exit 1
     fi
 
-    # Generate unified diff patch with correct paths for gvsbuild
-    PATCH_FILE="/tmp/$PATCH_NAME"
-    if diff -u "$ORIG_FILE" "$LOCAL_SHARED/glib-source/giowin32.c" | \
-       sed "s|$ORIG_FILE|a/glib/giowin32.c|;s|$LOCAL_SHARED/glib-source/giowin32.c|b/glib/giowin32.c|" > "$PATCH_FILE"; then
-        echo "  No changes detected - patch is empty!"
-        echo "  Edit shared/glib-source/giowin32.c first."
-        exit 1
-    fi
-    echo "  Patch generated: $(wc -l < "$PATCH_FILE") lines"
-
-    echo ""
-    echo "=== Step 2: Deploying patch ==="
+    ACTIVE_VARIANT=$(readlink "$PATCH_FILE")
+    echo "=== Step 1: Deploying patch ($ACTIVE_VARIANT) ==="
     ./winscp "$PATCH_FILE" "docker@localhost:$REMOTE_PATCH_DIR/$PATCH_NAME"
     echo "  Deployed to $REMOTE_PATCH_DIR/$PATCH_NAME"
 
@@ -83,7 +69,7 @@ if [ "$MODE" != "test" ]; then
 
     # Rebuild GLib via gvsbuild
     echo ""
-    echo "=== Step 3: Rebuilding GLib ==="
+    echo "=== Step 2: Rebuilding GLib ==="
     START_TIME=$(date +%s)
     ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/rebuild-glib.ps1" 2>&1
     END_TIME=$(date +%s)
@@ -96,14 +82,14 @@ if [ "$MODE" != "test" ]; then
     fi
 fi
 
-# ── Step 4: Run tests ────────────────────────────────────────────────
+# ── Step 3: Run tests ────────────────────────────────────────────────
 if [ "$MODE" = "debug" ]; then
     echo ""
-    echo "=== Step 4: Running debug test ==="
+    echo "=== Step 3: Running debug test ==="
     ./winssh "powershell -ExecutionPolicy Bypass -Command \"\\\$env:Path = 'C:\\gtk-build\\gtk\\x64\\release\\bin;' + \\\$env:Path; \\\$env:GI_TYPELIB_PATH = 'C:\\gtk-build\\gtk\\x64\\release\\lib\\girepository-1.0'; python $SHARED_DIR/debug_test.py 2>&1\""
 else
     echo ""
-    echo "=== Step 4: Running tests ==="
+    echo "=== Step 3: Running tests ==="
     ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/test-with-pytest.ps1" 2>&1
 
     echo ""
