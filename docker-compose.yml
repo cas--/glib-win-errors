@@ -1,0 +1,33 @@
+services:
+  windows:
+    image: dockurr/windows
+    container_name: glib-windows-test
+    environment:
+      # Windows 11 - more reliable download mirrors
+      VERSION: "win11"
+      RAM_SIZE: "8G"
+      CPU_CORES: "4"
+      DISK_SIZE: "64G"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    ports:
+      # Browser-based VNC access at http://localhost:8006
+      - "8006:8006"
+      # RDP access
+      - "3389:3389"
+      # SSH access
+      - "2222:22"
+    volumes:
+      # Mount project into Windows VM as network share
+      - ./shared:/shared
+      # Auto-run install.bat on first boot (enables OpenSSH etc.)
+      - ./oem:/oem
+      # Persist Windows installation
+      - windows-data:/storage
+    stop_grace_period: 2m
+
+volumes:
+  windows-data:
