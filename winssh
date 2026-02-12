@@ -1,0 +1,3 @@
+#!/bin/bash
+# Simple wrapper for SSH access to Windows container
+sshpass -p admin ssh -o PubkeyAuthentication=no -o StrictHostKeyChecking=no docker@localhost -p 2222 "$@"

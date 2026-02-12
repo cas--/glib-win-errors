@@ -1,0 +1,3 @@
+#!/bin/bash
+# Simple wrapper for SCP access to Windows container
+sshpass -p admin scp -o PubkeyAuthentication=no -o StrictHostKeyChecking=no -P 2222 "$@"
