@@ -1,0 +1,229 @@
+{
+  "created": 1770953177.4523504,
+  "duration": 1.8594837188720703,
+  "exitcode": 0,
+  "root": "C:\\Users\\Docker",
+  "environment": {},
+  "summary": {
+    "passed": 3,
+    "total": 3,
+    "collected": 3
+  },
+  "collectors": [
+    {
+      "nodeid": "",
+      "outcome": "passed",
+      "result": [
+        {
+          "nodeid": "Desktop/Shared/test_glib_with_pytest.py",
+          "type": "Module"
+        }
+      ]
+    },
+    {
+      "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs",
+      "outcome": "passed",
+      "result": [
+        {
+          "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs::test_01_basic_out_event",
+          "type": "Function",
+          "lineno": 48
+        },
+        {
+          "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs::test_02_reregistration_out_event",
+          "type": "Function",
+          "lineno": 77
+        },
+        {
+          "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs::test_03_rapid_reregistration",
+          "type": "Function",
+          "lineno": 127
+        }
+      ]
+    },
+    {
+      "nodeid": "Desktop/Shared/test_glib_with_pytest.py",
+      "outcome": "passed",
+      "result": [
+        {
+          "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs",
+          "type": "Class"
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs::test_01_basic_out_event",
+      "lineno": 48,
+      "outcome": "passed",
+      "keywords": [
+        "test_01_basic_out_event",
+        "TestGLibSocketBugs",
+        "test_glib_with_pytest.py",
+        "Shared",
+        "Desktop",
+        "Docker",
+        ""
+      ],
+      "setup": {
+        "duration": 0.0002164999968954362,
+        "outcome": "passed"
+      },
+      "call": {
+        "duration": 0.0032128000020748004,
+        "outcome": "passed"
+      },
+      "teardown": {
+        "duration": 0.0002856999999494292,
+        "outcome": "passed"
+      }
+    },
+    {
+      "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs::test_02_reregistration_out_event",
+      "lineno": 77,
+      "outcome": "passed",
+      "keywords": [
+        "test_02_reregistration_out_event",
+        "TestGLibSocketBugs",
+        "test_glib_with_pytest.py",
+        "Shared",
+        "Desktop",
+        "Docker",
+        ""
+      ],
+      "setup": {
+        "duration": 0.00013469999976223335,
+        "outcome": "passed"
+      },
+      "call": {
+        "duration": 0.0019644999993033707,
+        "outcome": "passed",
+        "stdout": "  Phase 1: Initial OUT event received (0.00s)\n  Phase 2: Re-registered, waiting for OUT event...\n"
+      },
+      "teardown": {
+        "duration": 0.0001336999994236976,
+        "outcome": "passed"
+      }
+    },
+    {
+      "nodeid": "Desktop/Shared/test_glib_with_pytest.py::TestGLibSocketBugs::test_03_rapid_reregistration",
+      "lineno": 127,
+      "outcome": "passed",
+      "keywords": [
+        "test_03_rapid_reregistration",
+        "TestGLibSocketBugs",
+        "test_glib_with_pytest.py",
+        "Shared",
+        "Desktop",
+        "Docker",
+        ""
+      ],
+      "setup": {
+        "duration": 0.00012419999984558672,
+        "outcome": "passed"
+      },
+      "call": {
+        "duration": 0.00207129999762401,
+        "outcome": "passed"
+      },
+      "teardown": {
+        "duration": 0.00021279999782564119,
+        "outcome": "passed"
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    },
+    {
+      "message": "Calling io_add_watch without priority as second argument is deprecated",
+      "category": "PyGIDeprecationWarning",
+      "when": "runtest",
+      "filename": "C:\\Users\\Docker\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\gi\\overrides\\GLib.py",
+      "lineno": 723
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Run GLib tests with pytest and generate JSON report
+$startTime = Get-Date
+Write-Host "=== Running GLib Tests with pytest ===" -ForegroundColor Green
+
+# Set environment
+$gtkBin = "C:\gtk-build\gtk\x64\release\bin"
+$env:Path = "$gtkBin;" + $env:Path
+$env:GI_TYPELIB_PATH = "C:\gtk-build\gtk\x64\release\lib\girepository-1.0"
+
+# Install pytest if needed
+Write-Host "Ensuring pytest is installed..." -ForegroundColor Yellow
+python -m pip install --quiet pytest pytest-json-report
+
+# Run tests
+$testPath = Join-Path $PSScriptRoot "test_glib_with_pytest.py"
+Write-Host "Running: pytest $testPath`n" -ForegroundColor Yellow
+python -m pytest $testPath -v --tb=short --json-report --json-report-file="$PSScriptRoot\test-report.json" --json-report-indent=2
+
+$endTime = Get-Date
+$duration = $endTime - $startTime
+Write-Host "`n=== Tests Complete ===" -ForegroundColor Green
+Write-Host "Duration: $($duration.ToString('mm\:ss'))" -ForegroundColor Gray
+Write-Host "Report saved to: $PSScriptRoot\test-report.json" -ForegroundColor Cyan
