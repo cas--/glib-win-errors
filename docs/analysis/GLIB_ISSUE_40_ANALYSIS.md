@@ -312,7 +312,7 @@ Kenneth's finding in comments 22-23 about the `prepare()` return logic affects B
 
 **Should be verified:**
 ```bash
-cd glib-source
+cd shared/glib-source
 grep -A5 "buffer_condition" glib/giowin32.c
 grep -A5 "buffer_condition" gio/giounix.c
 ```

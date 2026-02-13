@@ -1,10 +1,10 @@
 #!/bin/bash
-# Generate a patch file from glib submodule changes
+# Generate a patch file from glib subtree changes
 # Usage: ./generate-patch.sh <patch-name>
 #
 # Example:
 #   # Edit the file first
-#   cd glib-source && vim glib/giowin32.c && cd ..
+#   cd shared/glib-source && vim glib/giowin32.c && cd ../..
 #
 #   # Generate patch
 #   ./generate-patch.sh 003-fix-socket-reregistration.patch
@@ -14,7 +14,7 @@
 set -e
 
 PATCH_NAME="$1"
-GLIB_SUBMODULE="./glib-source"
+GLIB_SUBMODULE="./shared/glib-source"
 
 if [ -z "$PATCH_NAME" ]; then
     echo "Usage: $0 <patch-name>"
@@ -35,11 +35,12 @@ if [[ ! "$PATCH_NAME" =~ \.patch$ ]]; then
 fi
 
 PATCH_FILE="./patches/$PATCH_NAME"
+SHARED_PATCH_FILE="./shared/$PATCH_NAME"
 
 # Check prerequisites
 if [ ! -d "$GLIB_SUBMODULE" ]; then
-    echo "ERROR: glib submodule not found at $GLIB_SUBMODULE"
-    echo "Run: git submodule update --init"
+    echo "ERROR: glib subtree not found at $GLIB_SUBMODULE"
+    echo "The directory should exist as part of the git subtree"
     exit 1
 fi
 
@@ -53,22 +54,27 @@ fi
 cd ..
 
 if [ "$HAS_CHANGES" = "false" ]; then
-    echo "ERROR: No changes detected in glib-source/glib/giowin32.c"
-    echo "Edit it first: cd glib-source && vim glib/giowin32.c"
+    echo "ERROR: No changes detected in shared/glib-source/glib/giowin32.c"
+    echo "Edit it first: cd shared/glib-source && vim glib/giowin32.c"
     exit 1
 fi
 
-# Generate unified diff patch from submodule
+# Generate unified diff patch from subtree changes
 echo "Generating patch: $PATCH_NAME"
-echo "  From: glib-source (git diff)"
+echo "  From: shared/glib-source (git diff)"
 
 cd "$GLIB_SUBMODULE"
-git diff glib/giowin32.c > "../$PATCH_FILE"
-cd ..
+git diff glib/giowin32.c > "../../$PATCH_FILE"
+cd ../..
+
+# Also copy to shared/ for Windows VM access
+cp "$PATCH_FILE" "$SHARED_PATCH_FILE"
 
 LINE_COUNT=$(wc -l < "$PATCH_FILE")
 echo ""
-echo "✓ Patch generated: $PATCH_FILE ($LINE_COUNT lines)"
+echo "✓ Patch generated:"
+echo "    $PATCH_FILE ($LINE_COUNT lines)"
+echo "    $SHARED_PATCH_FILE (for Windows VM)"
 echo ""
 
 # Show summary of changes
@@ -78,7 +84,8 @@ grep -E '^(\+\+\+|---|@@)' "$PATCH_FILE" | head -20
 echo ""
 echo "Next steps:"
 echo "  1. Review the patch: cat $PATCH_FILE"
-echo "  2. Switch to it: ./switch-patch.sh $(basename $PATCH_FILE .patch)"
+echo "  2. Add to gvsbuild (Windows VM):"
+echo "       ./winssh 'powershell -File \"C:\\Users\\Docker\\Desktop\\Shared\\add-patch-clean.ps1\" -patchPath \"C:\\Users\\Docker\\Desktop\\Shared\\$PATCH_NAME\"'"
 echo "  3. Test it: ./rebuild-and-test.sh"
-echo "  4. Commit patch: git add $PATCH_FILE && git commit -m 'Add $(basename $PATCH_FILE .patch)'"
-echo "  5. Reset submodule: cd glib-source && git checkout -- glib/giowin32.c && cd .."
+echo "  4. Commit changes: git add shared/glib-source $PATCH_FILE && git commit -m 'Add $(basename $PATCH_FILE .patch)'"
+echo "  5. Reset changes: git checkout -- shared/glib-source/glib/giowin32.c"

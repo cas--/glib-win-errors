@@ -23,7 +23,7 @@ glib-win-errors/
 ├── docker-compose.yml           # Windows 11 VM via dockurr/windows
 ├── winssh                       # SSH wrapper (requires sshpass)
 ├── winscp                       # SCP wrapper (requires sshpass)
-├── generate-patch.sh            # Generate patch from glib-source changes
+├── generate-patch.sh            # Generate patch from shared/glib-source changes
 ├── switch-patch.sh              # Switch between patch variants
 ├── rebuild-and-test.sh          # Main workflow: patch → build → test
 ├── oem/
@@ -82,16 +82,13 @@ The shared folder is mounted at `C:\Users\Docker\Desktop\Shared`.
 # 1. Run tests to confirm bug
 ./run-windows-tests.sh
 
-# 2. Copy GLib source for editing (first time only)
-./sync-glib-source.sh to-shared
-
-# 3. Edit the GLib source file
+# 2. Edit the GLib source file directly
 vim ./shared/glib-source/giowin32.c
 
-# 4. Rebuild GLib with patches and test
+# 3. Rebuild GLib with patches and test
 ./rebuild-and-test.sh
 
-# Repeat steps 3-4 until all tests pass
+# Repeat steps 2-3 until all tests pass
 ```
 
 The `rebuild-and-test.sh` script:
@@ -237,7 +234,7 @@ Before making changes:
 
 - `./winssh` - SSH into Windows container (wraps sshpass)
 - `./winscp <src> <dst>` - Copy files to/from Windows (wraps sshpass)
-- `./generate-patch.sh <name>` - Generate patch from glib-source/ submodule changes
+- `./generate-patch.sh <name>` - Generate patch from shared/glib-source/ subtree changes
 - `./switch-patch.sh [variant]` - Switch between patch variants
   - No args: List available patches
   - With variant name: Switch active patch

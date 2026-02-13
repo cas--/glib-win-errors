@@ -215,22 +215,19 @@ vim ./shared/glib-source/giowin32.c
 # 1. Run tests to confirm bug
 ./run-windows-tests.sh
 
-# 2. Copy GLib source for editing (first time only)
-./sync-glib-source.sh to-shared
-
-# 3. Edit the file (giowin32.c is the main target)
+# 2. Edit the file directly (giowin32.c is the main target)
 vim ./shared/glib-source/giowin32.c
 
-# 4. Deploy patch and rebuild GLib
+# 3. Deploy patch and rebuild GLib
 ./rebuild-and-test.sh build
 
-# 5. Test again
+# 4. Test again
 ./rebuild-and-test.sh test
 
-# Or combine steps 4-5:
+# Or combine steps 3-4:
 ./rebuild-and-test.sh
 
-# Repeat steps 3-5 until all tests pass
+# Repeat steps 2-4 until all tests pass
 ```
 
 ## Target Files in GLib

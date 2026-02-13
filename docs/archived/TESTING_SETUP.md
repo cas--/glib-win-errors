@@ -127,7 +127,7 @@ $env:GI_TYPELIB_PATH = "C:\gtk-build\gtk\x64\release\lib\girepository-1.0"
 |------|---------|
 | `rebuild-and-test.sh` | Main workflow: patch → build → test |
 | `run-windows-tests.sh` | Run tests only (simpler) |
-| `sync-glib-source.sh` | Sync glib source to/from Windows |
+| *(removed)* | *Sync no longer needed with git subtree* |
 | `winssh` | SSH wrapper for Windows VM |
 | `winscp` | SCP wrapper for Windows VM |
 

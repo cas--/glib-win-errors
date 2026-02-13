@@ -2,7 +2,7 @@
 
 ## Current Status
 
-- ✅ Patch workflow established (submodule + generate/switch/rebuild scripts)
+- ✅ Patch workflow established (subtree + generate/switch/rebuild scripts)
 - ✅ Patch 003 created and tested (socket watch re-registration fix)
 - ✅ Complete analysis of issues #40 and #214 documented
 - ⚠️ Several related bugs identified but not yet addressed
@@ -28,7 +28,7 @@
 
 **Action Required:**
 ```bash
-cd glib-source
+cd shared/glib-source
 grep -A5 "buffer_condition" glib/giowin32.c
 grep -A5 "buffer_condition" gio/giounix.c
 ```
