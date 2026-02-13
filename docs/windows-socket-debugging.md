@@ -84,9 +84,9 @@ C:\gtk-build\build\x64\release\glib-2.86.3\
 
 ### Phase 1: Reproduce and Confirm
 
-1. Run `.\test-bug.ps1` to confirm bug
-2. Verify Test 2 hangs for 10s timeout
-3. Confirm Tests 3+ fail/stall
+1. Run `powershell -File scripts\test-glib.ps1` to reproduce issue
+2. Check which tests fail or timeout
+3. Identify patterns in failures
 
 ### Phase 2: Add Instrumentation
 
@@ -131,11 +131,11 @@ WSAEventSelect(channel->fd, NULL, 0);  // Reset socket to blocking mode
 
 ### Phase 4: Test and Iterate
 
-1. `.\rebuild-glib.ps1` (~3 min)
-2. `.\test-bug.ps1` (~30 sec)
-3. Check if Test 2 now passes
-4. Verify all 6 tests pass
-5. Test with Twisted if available
+1. `powershell -File scripts\rebuild-glib.ps1` (~3-4 min)
+2. `powershell -File scripts\test-glib.ps1` (~30 sec)
+3. Check test results
+4. Iterate until all tests pass
+5. Test with Twisted: `powershell -File scripts\test-twisted.ps1`
 
 ## Key Windows API Concepts
 

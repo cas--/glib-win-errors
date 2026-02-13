@@ -1626,7 +1626,7 @@ g_io_win32_sock_create_watch (GIOChannel    *channel,
 
   watch->pollfd.fd = (gintptr) win32_channel->event;
   watch->pollfd.events = condition;
-
+  
   if (win32_channel->debug)
     g_print ("g_io_win32_sock_create_watch: channel=%p sock=%d event=%p condition={%s}\n",
 	     channel, win32_channel->fd, (HANDLE) watch->pollfd.fd,
