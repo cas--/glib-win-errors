@@ -23,16 +23,24 @@ glib-win-errors/
 ├── docker-compose.yml           # Windows 11 VM via dockurr/windows
 ├── winssh                       # SSH wrapper (requires sshpass)
 ├── winscp                       # SCP wrapper (requires sshpass)
-├── generate-patch.sh            # Generate patch from shared/glib-source changes
-├── glib-build-test.sh          # Main workflow: generate → patch → build → test
+├── glib-build-test.sh          # Main workflow: patch → build → test
+├── test-twisted.sh             # Test Twisted GI reactor
 ├── oem/
 │   └── install.bat              # Auto-runs on first boot (enables OpenSSH)
 ├── docs/                        # Documentation and analysis
-└── shared/
-    ├── setup-windows.ps1        # Main setup script (run in Windows)
-    ├── rebuild-glib.ps1         # Rebuild GLib with patches
-    ├── test-with-pytest.ps1     # Run pytest test suite
-    └── test_glib_with_pytest.py # Pytest version of tests
+│   ├── 003-fix-socket-reregistration.md
+│   └── analysis/                # Deep-dive bug analysis
+└── shared/                      # Shared with Windows VM
+    ├── glib-source/             # Git subtree: GLib 2.86.3
+    │   └── glib/giowin32.c      # Main fix target
+    ├── twisted-source/          # Git subtree: Twisted trunk
+    ├── scripts/                 # PowerShell scripts
+    │   ├── apply-glib-patch.ps1
+    │   ├── rebuild-glib.ps1
+    │   ├── setup-windows.ps1
+    │   └── test-glib.ps1
+    └── tests/                   # Test suite
+        └── test_glib_with_pytest.py
 ```
 
 ## Development Workflow
@@ -73,29 +81,26 @@ This installs:
 
 The shared folder is mounted at `C:\Users\Docker\Desktop\Shared`.
 
-### 3. Test → Edit → Rebuild Cycle
+### 3. Edit → Build → Test Cycle
 
-**Recommended Workflow (from Linux host):**
+**Workflow (from Linux host):**
 
 ```bash
-# 1. Run tests to confirm bug
-./run-windows-tests.sh
+# 1. Edit the GLib source file (tracked as git subtree)
+vim shared/glib-source/glib/giowin32.c
 
-# 2. Edit the GLib source file directly
-vim ./shared/glib-source/giowin32.c
-
-# 3. Rebuild GLib with patches and test
+# 2. Build and test in one command
 ./glib-build-test.sh
 
-# Repeat steps 2-3 until all tests pass
+# That's it! Repeat until all tests pass.
 ```
 
 The `glib-build-test.sh` script:
-1. Generates a patch from `shared/glib-source/giowin32.c`
-2. Deploys patch to Windows gvsbuild
-3. Rebuilds GLib (~100-120s)
+1. Generates patch from git diff
+2. Deploys to Windows gvsbuild
+3. Rebuilds GLib (~3-4 minutes)
 4. Runs pytest tests
-5. Displays formatted results
+5. Displays results
 
 **Alternative: Manual workflow inside Windows:**
 
@@ -106,34 +111,25 @@ The `glib-build-test.sh` script:
 
 Then in Windows PowerShell:
 ```powershell
-# Run test to confirm bug
+# Run tests
 cd C:\Users\Docker\Desktop\Shared
-.\test-with-pytest.ps1
+powershell -File scripts\test-glib.ps1
 
-# Edit GLib source directly (if not using shared/glib-source/)
-# Location: C:\gtk-build\build\x64\release\glib-base\glib\giowin32.c
-
-# Rebuild GLib
-.\rebuild-glib.ps1
-
-# Re-test
-.\test-with-pytest.ps1
+# Rebuild GLib with patches
+powershell -File scripts\rebuild-glib.ps1
 ```
 
 ## Test Suite
 
-The test suite (`shared/test_glib_with_pytest.py`) contains six tests:
+The test suite (`shared/tests/test_glib_with_pytest.py`) validates the fix:
 
-| Test | Description | Linux | Windows (before fix) |
-|------|-------------|-------|---------------------|
-| 1 | Basic OUT event | ✅ Pass | ✅ Pass |
-| 2 | OUT after re-registration | ✅ Pass | ❌ FAIL (hangs ~10s) |
-| 3 | Rapid re-registration x10 | ✅ Pass | ❌ FAIL (stalls) |
-| 4 | Basic IN event | ✅ Pass | ✅ Pass |
-| 5 | IN after re-registration | ✅ Pass | ⚠️ May fail |
-| 6 | Raw fd without IOChannel | ⏭️ Skip | ❌ Fail (expected) |
+| Test | Description | Status |
+|------|-------------|--------|
+| test_01_basic_out_event | Basic write-ready event | ✅ PASS |
+| test_02_reregistration_out_event | OUT event after re-registration | ✅ PASS |
+| test_03_rapid_reregistration | 10 rapid re-registration cycles | ✅ PASS |
 
-**Key insight:** Tests 1 and 4 pass, showing basic functionality works. Tests 2-3 fail, proving the bug is in re-registration.
+**Result:** All tests passing with the fix applied.
 
 ## Target Files in GLib
 

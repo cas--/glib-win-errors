@@ -46,9 +46,9 @@ if ($source -and $patch) {
     exit 1
 }
 
-Write-Host "╔═══════════════════════════════════════════════════════╗" -ForegroundColor Cyan
-Write-Host "║   GLib Patch Application - gvsbuild                   ║" -ForegroundColor Cyan
-Write-Host "╚═══════════════════════════════════════════════════════╝" -ForegroundColor Cyan
+Write-Host "=======================================================" -ForegroundColor Cyan
+Write-Host "   GLib Patch Application - gvsbuild                   " -ForegroundColor Cyan
+Write-Host "=======================================================" -ForegroundColor Cyan
 Write-Host ""
 
 # Determine patch file and source
@@ -100,8 +100,8 @@ if ($source) {
     Pop-Location
 
     $lines = ($patchContent -split "`n").Count
-    Write-Host "      ✓ Generated $lines lines" -ForegroundColor Green
-    Write-Host "      ✓ Saved to: $sourcePatch" -ForegroundColor Green
+    Write-Host "      [OK] Generated $lines lines" -ForegroundColor Green
+    Write-Host "      [OK] Saved to: $sourcePatch" -ForegroundColor Green
     Write-Host ""
 
 } else {
@@ -141,7 +141,7 @@ if ($source) {
     }
 
     Write-Host "[1/6] Using existing patch..." -ForegroundColor Cyan
-    Write-Host "      ✓ Found: $sourcePatch" -ForegroundColor Green
+    Write-Host "      [OK] Found: $sourcePatch" -ForegroundColor Green
     Write-Host ""
 }
 
@@ -160,7 +160,7 @@ if (-not $noReset) {
     git clean -fd gvsbuild/patches/glib-base/ 2>&1 | Out-Null
 
     Pop-Location
-    Write-Host "      ✓ Reset complete" -ForegroundColor Green
+    Write-Host "      [OK] Reset complete" -ForegroundColor Green
     Write-Host ""
 } else {
     Write-Host "[2/6] Skipping reset (use without -noReset to reset)" -ForegroundColor Gray
@@ -184,7 +184,7 @@ Write-Host "      Last patch: " -NoNewline
 Write-Host $lastPatch -ForegroundColor Yellow
 Write-Host "      Will insert: " -NoNewline
 Write-Host $patchFile -ForegroundColor Yellow
-Write-Host "      ✓ Insertion point found" -ForegroundColor Green
+Write-Host "      [OK] Insertion point found" -ForegroundColor Green
 Write-Host ""
 
 # Step 4: Copy patch files
@@ -194,8 +194,8 @@ Copy-Item $sourcePatch $patchDestGlibBase -Force
 Copy-Item $sourcePatch $patchDestGlib -Force
 
 if ((Test-Path $patchDestGlibBase) -and (Test-Path $patchDestGlib)) {
-    Write-Host "      ✓ Copied to glib-base/" -ForegroundColor Green
-    Write-Host "      ✓ Copied to glib/" -ForegroundColor Green
+    Write-Host "      [OK] Copied to glib-base/" -ForegroundColor Green
+    Write-Host "      [OK] Copied to glib/" -ForegroundColor Green
 } else {
     Write-Host "      ERROR: Copy failed" -ForegroundColor Red
     exit 1
@@ -209,7 +209,7 @@ $content = Get-Content $glibPy -Raw
 
 # Check if already registered
 if ($content -match [regex]::Escape($patchFile)) {
-    Write-Host "      ⚠ Already registered" -ForegroundColor Yellow
+    Write-Host "      [WARN] Already registered" -ForegroundColor Yellow
     Write-Host "      Skipping registration" -ForegroundColor Yellow
 } else {
     # Add after the last patch in all occurrences (both classes)
@@ -219,7 +219,7 @@ if ($content -match [regex]::Escape($patchFile)) {
     $content = $content -replace $pattern, $replacement
     Set-Content $glibPy $content -NoNewline
 
-    Write-Host "      ✓ Registered after $lastPatch" -ForegroundColor Green
+    Write-Host "      [OK] Registered after $lastPatch" -ForegroundColor Green
 }
 Write-Host ""
 
@@ -237,34 +237,34 @@ $verify = Get-Content $glibPy -Raw
 $count = ([regex]::Matches($verify, [regex]::Escape($patchFile))).Count
 
 Write-Host "      Files in glib-base/: " -NoNewline
-Write-Host "✓" -ForegroundColor Green
+Write-Host "[OK]" -ForegroundColor Green
 Write-Host "      Files in glib/: " -NoNewline
-Write-Host "✓" -ForegroundColor Green
+Write-Host "[OK]" -ForegroundColor Green
 Write-Host "      Registrations in glib.py: " -NoNewline
 Write-Host "$count" -ForegroundColor $(if ($count -eq 2) { "Green" } else { "Yellow" })
 
 if ($count -ne 2) {
-    Write-Host "      ⚠ Expected 2 (GLibBase + GLib), found $count" -ForegroundColor Yellow
+    Write-Host "      [WARN] Expected 2 (GLibBase + GLib), found $count" -ForegroundColor Yellow
     $errors += "Registration: expected 2, found $count"
 }
 
 Write-Host ""
 if ($errors.Count -eq 0) {
-    Write-Host "╔═══════════════════════════════════════════════════════╗" -ForegroundColor Green
-    Write-Host "║                    SUCCESS ✓                          ║" -ForegroundColor Green
-    Write-Host "╚═══════════════════════════════════════════════════════╝" -ForegroundColor Green
+    Write-Host "=======================================================" -ForegroundColor Green
+    Write-Host "                    SUCCESS                            " -ForegroundColor Green
+    Write-Host "=======================================================" -ForegroundColor Green
     Write-Host ""
     Write-Host "Patch applied: $patchFile" -ForegroundColor Green
     Write-Host "Next: Run rebuild-glib.ps1 to build with the patch" -ForegroundColor Cyan
     Write-Host ""
     exit 0
 } else {
-    Write-Host "╔═══════════════════════════════════════════════════════╗" -ForegroundColor Red
-    Write-Host "║                    ERRORS FOUND                       ║" -ForegroundColor Red
-    Write-Host "╚═══════════════════════════════════════════════════════╝" -ForegroundColor Red
+    Write-Host "=======================================================" -ForegroundColor Red
+    Write-Host "                    ERRORS FOUND                       " -ForegroundColor Red
+    Write-Host "=======================================================" -ForegroundColor Red
     Write-Host ""
     foreach ($error in $errors) {
-        Write-Host "  ✗ $error" -ForegroundColor Red
+        Write-Host "  [X] $error" -ForegroundColor Red
     }
     Write-Host ""
     exit 1

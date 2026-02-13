@@ -1,32 +1,34 @@
-# GLib Windows Socket Event Delivery Bug Investigation
+# GLib Windows Socket Event Delivery - FIXED ✓
 
-Minimal reproduction and fix development for GLib's broken socket event delivery on Windows, which prevents Twisted's GI/GTK reactor from working reliably.
+**Status: Fix verified and working!** All tests passing.
+
+Minimal reproduction and fix for GLib's broken socket event delivery on Windows, which prevented Twisted's GI/GTK reactor from working reliably.
+
+## Quick Start
+
+**Test the fix:**
+```bash
+./glib-build-test.sh    # Build GLib with patch and run tests
+```
+
+**Expected results:**
+```
+[PASS] test_01_basic_out_event (0.01s)
+[PASS] test_02_reregistration_out_event (0.01s)
+[PASS] test_03_rapid_reregistration (0.01s)
+```
 
 ## Prerequisites
 
 - Docker with KVM support (for Windows VM)
 - `sshpass` for automated SSH authentication
   ```bash
-  # Install on Ubuntu/Debian
+  # Ubuntu/Debian
   sudo apt install sshpass
 
-  # Install on macOS
+  # macOS
   brew install hudochenkov/sshpass/sshpass
   ```
-
-## Quick Start
-
-**Bug confirmed!** Run automated tests:
-```bash
-./run-windows-tests.sh
-```
-
-Or rebuild GLib with your patches and test:
-```bash
-./glib-build-test.sh
-```
-
-📋 See [TESTING_SETUP.md](TESTING_SETUP.md) for complete testing documentation.
 
 ## The Problem
 
@@ -52,23 +54,25 @@ Twisted PR with three workarounds achieved 87% test pass rate (350/403), but the
 
 Fix GLib itself and distribute via [gvsbuild](https://github.com/wingtk/gvsbuild) patches. This is faster than rewriting Deluge's Twisted usage and fixes the root cause for the entire GTK/Windows ecosystem.
 
+## The Fix
+
+**Root cause:** `giowin32.c` cached `event_mask` across watch removal/re-registration, causing `WSAEventSelect()` to be skipped for new watches on the same socket.
+
+**Solution:** Reset `event_mask` in two places:
+1. `g_io_win32_sock_create_watch()` - Force fresh WSAEventSelect for new watches
+2. `g_io_win32_finalize()` - Clean state on channel close
+
+See [docs/003-fix-socket-reregistration.md](docs/003-fix-socket-reregistration.md) for technical details.
+
 ## Test Suite
 
-`shared/test_glib_socket_bug.py` - Six tests reproducing the GLib bugs:
+`shared/tests/test_glib_with_pytest.py` - Three tests validating the fix:
 
-| Test | Description | Expected (Linux) | Expected (Windows) |
-|------|-------------|-------------------|---------------------|
-| 1 | Basic OUT event | Pass | Pass |
-| 2 | OUT after re-registration | Pass | **FAIL (hangs)** |
-| 3 | Rapid re-registration x10 | Pass | **FAIL (stalls)** |
-| 4 | Basic IN event | Pass | Pass |
-| 5 | IN after re-registration | Pass | May fail |
-| 6 | Raw fd without IOChannel | Skip | Fail (expected) |
-
-Run on Linux to verify baseline:
-```bash
-python shared/test_glib_socket_bug.py
-```
+| Test | Description | Status |
+|------|-------------|--------|
+| test_01_basic_out_event | Basic write-ready event | ✓ PASS |
+| test_02_reregistration_out_event | OUT event after source_remove/io_add_watch | ✓ PASS |
+| test_03_rapid_reregistration | 10 rapid re-registration cycles | ✓ PASS |
 
 ## Windows Development Environment
 
@@ -142,105 +146,84 @@ This installs:
 
 ### Build and Test Cycle
 
-After setup completes, iterate quickly with these scripts:
-
-**Option 1: Full Build and Test (Recommended):**
+**Development workflow:**
 ```bash
-# Rebuild GLib with your patches and run tests
-./glib-build-test.sh          # Build and test (default)
-./glib-build-test.sh test     # Test only (skip rebuild)
-./glib-build-test.sh build    # Build only (skip tests)
-./glib-build-test.sh debug    # Build and run debug script
-./glib-build-test.sh patch    # Deploy patch only
-
-# This will:
-# 1. Generate patch from shared/glib-source/giowin32.c
-# 2. Deploy patch to Windows gvsbuild
-# 3. Rebuild GLib (~100-120s)
-# 4. Run pytest tests with JSON report
-# 5. Display formatted results
-```
-
-**Option 2: Test Only (No Rebuild):**
-```bash
-# Run tests on Windows and fetch results
-./run-windows-tests.sh
-
-# This will:
-# 1. SSH into Windows VM
-# 2. Run pytest tests with JSON report
-# 3. Copy report back to Linux
-# 4. Display formatted results
-```
-
-**Expected Results (Bug Present):**
-```
-✅ Test 1: Basic OUT event - PASSED
-❌ Test 2: OUT after re-registration - FAILED (hangs ~10s)
-❌ Test 3: Rapid re-registration - FAILED (stalls after 1 cycle)
-```
-
-**Option 3: Inside Windows (SSH or RDP):**
-```powershell
-# Run pytest version with detailed report
-cd C:\Users\Docker\Desktop\Shared
-.\test-with-pytest.ps1
-```
-
-**Option 4: Manual SSH Session:**
-```bash
-# Connect to Windows
-./winssh
-
-# Then run:
-cd "C:\Users\Docker\Desktop\Shared"
-.\test-with-pytest.ps1
-```
-
-### Fixing the Bug - Iteration Loop
-
-**Quick Iteration (Recommended):**
-```bash
-# 1. Edit the GLib source file
+# 1. Edit the source (GLib is a git subtree)
 vim shared/glib-source/glib/giowin32.c
 
-# 2. Rebuild and test in one command
+# 2. Build and test in one command
 ./glib-build-test.sh
 
-# That's it! The script auto-generates patch from git diff and deploys it.
+# The script will:
+#   - Generate patch from git diff
+#   - Deploy to Windows gvsbuild
+#   - Rebuild GLib (~3-4 minutes)
+#   - Run tests and show results
 ```
 
-**Manual Step-by-Step:**
+**Test modes:**
 ```bash
-# 1. Run tests to confirm bug
-./run-windows-tests.sh
-
-# 2. Edit the file directly (giowin32.c is the main target)
-vim ./shared/glib-source/giowin32.c
-
-# 3. Deploy patch and rebuild GLib
-./glib-build-test.sh build
-
-# 4. Test again
-./glib-build-test.sh test
-
-# Or combine steps 3-4:
-./glib-build-test.sh
-
-# Repeat steps 2-4 until all tests pass
+./glib-build-test.sh        # Full: build + test (default)
+./glib-build-test.sh test   # Test only (skip build)
+./glib-build-test.sh build  # Build only (skip test)
 ```
 
-## Target Files in GLib
+**Manual testing (inside Windows VM):**
+```bash
+./winssh    # SSH into Windows
 
-- `glib/giowin32.c` - Windows socket IO implementation (primary target)
-- `glib/gmain.c` - Main event loop
+# Then run:
+cd C:\Users\Docker\Desktop\Shared
+powershell -File scripts\test-glib.ps1
+```
 
-## Key Areas to Investigate
+### Working with the Subtree
 
-1. **`WSAEventSelect` handling** - Not called correctly on re-registration (bug #214)
-2. **`source_remove`/`io_add_watch` cycle** - Event state lost between remove and re-add
-3. **OUT event delivery** - Write-ready notification fails after re-registration
+GLib source is tracked as a git subtree at `shared/glib-source/`:
 
-## Related Context
+```bash
+# Make changes to giowin32.c
+vim shared/glib-source/glib/giowin32.c
 
-Full architectural analysis: `~/Projects/Deluge/deluge-repo/OPUS_CONTEXT_GTK_TWISTED_MIGRATION.md`
+# View your changes
+git diff shared/glib-source/glib/giowin32.c
+
+# Commit your changes
+git add shared/glib-source
+git commit -m "Update socket reregistration fix"
+
+# Create variant branches
+git checkout -b glib-socket-fix-debug
+# Add debug logging, commit, test with ./glib-build-test.sh
+```
+
+See [PATCH_WORKFLOW.md](PATCH_WORKFLOW.md) for branching strategies and advanced workflows.
+
+## Repository Structure
+
+```
+├── glib-build-test.sh          # Main workflow script
+├── test-twisted.sh             # Test Twisted GI reactor
+├── shared/
+│   ├── glib-source/            # Git subtree: GLib 2.86.3
+│   │   └── glib/giowin32.c     # Fixed file
+│   ├── twisted-source/         # Git subtree: Twisted trunk
+│   ├── scripts/                # Windows PowerShell scripts
+│   │   ├── apply-glib-patch.ps1
+│   │   ├── rebuild-glib.ps1
+│   │   └── test-glib.ps1
+│   ├── tests/                  # Test suite
+│   │   └── test_glib_with_pytest.py
+│   └── patches/                # Generated patches (gitignored)
+└── docs/
+    ├── 003-fix-socket-reregistration.md
+    ├── analysis/               # Deep-dive bug analysis
+    └── archived/               # Historical docs
+```
+
+## Further Reading
+
+- [docs/003-fix-socket-reregistration.md](docs/003-fix-socket-reregistration.md) - Fix documentation
+- [PATCH_WORKFLOW.md](PATCH_WORKFLOW.md) - Subtree workflow and branching
+- [NEXT_STEPS.md](NEXT_STEPS.md) - Open investigations and future work
+- [docs/analysis/](docs/analysis/) - Deep-dive analysis of GLib issues #40 and #214

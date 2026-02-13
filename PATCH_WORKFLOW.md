@@ -72,53 +72,27 @@ git checkout fix-003
 # Create separate branches from main
 git checkout main
 git checkout -b fix-004-buffer-bug
-# Make changes in shared/glib-source
-./generate-patch.sh 004
-git commit -am "Fix buffer bug"
 
-# Export patch for just this fix
-git diff main..fix-004-buffer-bug -- shared/glib-source/ > shared/004.patch
+# Make changes in shared/glib-source
+vim shared/glib-source/glib/giowin32.c
+
+# Test and commit
+./glib-build-test.sh
+git commit -am "Fix buffer bug"
 ```
 
 **Stacked fixes:**
 ```bash
 # Build on previous fix
-git checkout fix-003-socket
-git checkout -b fix-003-plus-buffer
+git checkout glib-socket-fix
+git checkout -b glib-socket-plus-buffer
+
 # Make additional changes
-./generate-patch.sh 003-plus-buffer
+vim shared/glib-source/glib/giowin32.c
+
+# Test and commit
+./glib-build-test.sh
 git commit -am "Add buffer fix on top of socket fix"
-
-# Export combined patch
-git diff main..fix-003-plus-buffer -- shared/glib-source/ > shared/003-plus-buffer.patch
-```
-
-## Directory Structure
-
-```
-glib-win-errors/
-├── README.md
-├── PATCH_WORKFLOW.md         # This file
-├── NEXT_STEPS.md
-├── AGENT.md                  # Agent instructions
-├── docs/
-│   ├── analysis/            # Deep-dive analysis docs
-│   ├── archived/            # Historical/obsolete docs
-│   └── DEBUGGING_GUIDE.md
-├── glib-build-test.sh      # Auto-generate patch, build, and test
-├── test-twisted.sh         # Test Twisted reactor
-├── winssh                   # SSH wrapper for Windows VM
-├── winscp                   # SCP wrapper for Windows VM
-├── docs/
-│   ├── 003-fix-socket-reregistration.md  # Patch documentation
-│   └── analysis/            # Deep-dive analysis docs
-├── shared/                  # Windows VM shared folder
-│   ├── glib-source/         # Git subtree: GLib 2.86.3
-│   ├── twisted-source/      # Git subtree: Twisted trunk
-│   ├── *.ps1                # PowerShell scripts
-│   ├── *.py                 # Python test files
-│   └── *.patch              # Generated patches
-└── docker-compose.yml
 ```
 
 ## Benefits of Subtree Approach
