@@ -62,7 +62,7 @@ Fix GLib itself and distribute via [gvsbuild](https://github.com/wingtk/gvsbuild
 1. `g_io_win32_sock_create_watch()` - Force fresh WSAEventSelect for new watches
 2. `g_io_win32_finalize()` - Clean state on channel close
 
-See [docs/003-fix-socket-reregistration.md](docs/003-fix-socket-reregistration.md) for technical details.
+See [docs/socket-reregistration-fix.md](docs/socket-reregistration-fix.md) for technical details.
 
 ## Test Suite
 
@@ -216,14 +216,14 @@ See [docs/patch-workflow.md](docs/patch-workflow.md) for branching strategies an
 │   │   └── test_glib_with_pytest.py
 │   └── patches/                # Generated patches (gitignored)
 └── docs/
-    ├── 003-fix-socket-reregistration.md
+    ├── socket-reregistration-fix.md
     ├── analysis/               # Deep-dive bug analysis
     └── archived/               # Historical docs
 ```
 
 ## Further Reading
 
-- [docs/003-fix-socket-reregistration.md](docs/003-fix-socket-reregistration.md) - Fix documentation
+- [docs/socket-reregistration-fix.md](docs/socket-reregistration-fix.md) - Fix documentation
 - [docs/patch-workflow.md](docs/patch-workflow.md) - Subtree workflow and branching
 - [docs/next-steps.md](docs/next-steps.md) - Open investigations and future work
 - [docs/analysis/](docs/analysis/) - Deep-dive analysis of GLib issues #40 and #214

@@ -28,7 +28,7 @@ glib-win-errors/
 ├── oem/
 │   └── install.bat              # Auto-runs on first boot (enables OpenSSH)
 ├── docs/                        # Documentation and analysis
-│   ├── 003-fix-socket-reregistration.md
+│   ├── socket-reregistration-fix.md
 │   └── analysis/                # Deep-dive bug analysis
 └── shared/                      # Shared with Windows VM
     ├── glib-source/             # Git subtree: GLib 2.86.3
