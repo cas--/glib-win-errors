@@ -1,22 +1,16 @@
 #!/bin/bash
 # Test Twisted GI reactor on Windows with patched GLib
+# Runs comprehensive test suite: smoke + non-TLS + TLS/TCP
 
 set -e
 
 SHARED_DIR="C:\\Users\\Docker\\Desktop\\Shared"
 
 echo "=== Testing Twisted GI Reactor on Windows ==="
-
-echo "Installing Twisted..."
-./winssh 'cd C:\Users\Docker\Desktop\Shared\twisted-source && uv pip install --system -e .[dev,windows-platform,gtk-platform]'
-
 echo
-echo "Running non-TLS tests..."
-./winssh 'cd C:\Users\Docker\Desktop\Shared\twisted-source && python -m twisted.trial --reactor=gi twisted.internet.test.test_gireactor twisted.internet.test.test_glibbase'
 
-echo
-echo "Running TLS/TCP tests..."
-./winssh 'cd C:\Users\Docker\Desktop\Shared\twisted-source && python -m twisted.trial --reactor=gi -e twisted.internet.test.test_newtls twisted.internet.test.test_tcp'
+# Run comprehensive test suite
+./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/test-twisted.ps1"
 
 echo
 echo "=== Tests complete ==="

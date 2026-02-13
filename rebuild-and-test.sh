@@ -68,7 +68,7 @@ if [ "$MODE" = "debug" ]; then
 else
     echo ""
     echo "=== Step 3: Running tests ==="
-    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/test-with-pytest.ps1" 2>&1
+    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/test-glib.ps1" 2>&1
 
     echo ""
     echo "Fetching test report..."

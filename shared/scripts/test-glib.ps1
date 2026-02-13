@@ -1,4 +1,5 @@
-# Run GLib tests with pytest and generate JSON report
+# Test GLib socket fixes with pytest
+# Validates that GLib socket event delivery works after source_remove/io_add_watch cycles
 $startTime = Get-Date
 Write-Host "=== Running GLib Tests with pytest ===" -ForegroundColor Green
 
