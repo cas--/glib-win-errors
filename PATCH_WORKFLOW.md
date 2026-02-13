@@ -24,8 +24,7 @@ cd ../..
 ### 3. Review and test
 ```bash
 cat patches/003-fix-socket-reregistration.patch
-./switch-patch.sh 003
-./rebuild-and-test.sh
+./rebuild-and-test.sh 003
 ```
 
 ### 4. Commit the changes
@@ -58,13 +57,17 @@ git add shared/glib-source patches/003-fix-socket-reregistration-debug.patch
 git commit -m "Add debug variant of socket reregistration fix"
 ```
 
-## Switching Between Patches
+## Testing Different Patches
 
 ```bash
-./switch-patch.sh                    # List available
-./switch-patch.sh debug              # Switch to debug variant
-./switch-patch.sh 003                # Switch to clean variant
-./switch-patch.sh 003 --rebuild      # Switch and rebuild
+# Test specific patch
+./rebuild-and-test.sh 003
+
+# Test debug variant
+./rebuild-and-test.sh 003-debug
+
+# Auto-generate from working tree
+./rebuild-and-test.sh
 ```
 
 ## Working with Branches for Multiple Fixes
@@ -108,7 +111,6 @@ glib-win-errors/
 │   ├── archived/            # Historical/obsolete docs
 │   └── DEBUGGING_GUIDE.md
 ├── generate-patch.sh        # Generate patch from subtree changes
-├── switch-patch.sh          # Switch between patch variants
 ├── rebuild-and-test.sh      # Main build and test workflow
 ├── winssh                   # SSH wrapper for Windows VM
 ├── winscp                   # SCP wrapper for Windows VM

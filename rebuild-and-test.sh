@@ -2,59 +2,66 @@
 # Rebuild GLib with local patches and run tests on Windows VM
 #
 # Usage:
-#   ./rebuild-and-test.sh          # Build and test (default)
-#   ./rebuild-and-test.sh test     # Test only (skip rebuild)
-#   ./rebuild-and-test.sh build    # Build only (skip tests)
-#   ./rebuild-and-test.sh debug    # Build and run debug script
-#   ./rebuild-and-test.sh patch    # Deploy patch only (no build/test)
+#   ./rebuild-and-test.sh [patch-name] [mode]
+#   ./rebuild-and-test.sh                    # Auto-generate from working tree + build + test
+#   ./rebuild-and-test.sh 003                # Use specific patch + build + test
+#   ./rebuild-and-test.sh 003 test           # Use patch, test only (no build)
+#   ./rebuild-and-test.sh 003 build          # Use patch, build only (no test)
+#   ./rebuild-and-test.sh 003 patch          # Apply patch only
 #
 # Workflow:
-#   1. Deploys the active patch (patches/active.patch) to gvsbuild's patches directory
-#   2. Ensures the patch is registered in gvsbuild's glib.py project config
-#   3. Runs gvsbuild --clean-built --fast-build glib-base glib (~100-120s)
-#   4. Runs the pytest test suite and displays results
+#   1. Generates patch from shared/glib-source/ changes (or uses specified patch)
+#   2. Applies patch to gvsbuild (copies + registers)
+#   3. Rebuilds GLib (~100-120s)
+#   4. Runs pytest test suite
 #
 # Prerequisites:
 #   - Windows VM running (docker compose up)
 #   - ./winssh and ./winscp helpers in place
-#   - Active patch selected (use ./switch-patch.sh to switch between variants)
-#   - gvsbuild patch registered (done automatically via add-patch.ps1)
 
 set -e
 
 SHARED_DIR="C:/Users/Docker/Desktop/Shared"
 LOCAL_SHARED="./shared"
-PATCH_FILE="./patches/active.patch"
-PATCH_NAME="003-fix-socket-reregistration.patch"
 
-MODE="${1:-all}"
+# Parse arguments
+if [ -z "$1" ] || [[ "$1" =~ ^(all|test|build|debug|patch)$ ]]; then
+    # No patch name, auto-generate
+    PATCH_NAME="003-fix-socket-reregistration.patch"
+    MODE="${1:-all}"
+    AUTO_GENERATE=true
+else
+    # Patch name provided
+    PATCH_NAME="$1"
+    [[ ! "$PATCH_NAME" =~ \.patch$ ]] && PATCH_NAME="${PATCH_NAME}.patch"
+    MODE="${2:-all}"
+    AUTO_GENERATE=false
+fi
 
 # ── Validate mode ─────────────────────────────────────────────────────
 case "$MODE" in
     all|test|build|debug|patch) ;;
     *)
-        echo "Usage: $0 [all|test|build|debug|patch]"
-        echo "  all   - Build and test (default)"
-        echo "  test  - Test only"
-        echo "  build - Build only"
-        echo "  debug - Build and run debug script"
-        echo "  patch - Deploy patch only"
+        echo "Usage: $0 [patch-name] [mode]"
+        echo "  $0              # Auto-generate + build + test"
+        echo "  $0 003          # Use patch + build + test"
+        echo "  $0 003 test     # Use patch, test only"
+        echo "  $0 003 build    # Use patch, build only"
+        echo "  $0 003 patch    # Apply patch only"
         exit 1
         ;;
 esac
 
-# ── Step 1: Deploy active patch ───────────────────────────────────────
+# ── Step 1: Generate/Deploy patch ─────────────────────────────────────
 if [ "$MODE" != "test" ]; then
-    if [ ! -f "$PATCH_FILE" ]; then
-        echo "ERROR: No active patch at $PATCH_FILE"
-        echo "Run: ./switch-patch.sh"
-        exit 1
+    if [ "$AUTO_GENERATE" = true ]; then
+        echo "=== Step 1: Generating patch from working tree ==="
+        ./generate-patch.sh 003
+    else
+        echo "=== Step 1: Using patch: $PATCH_NAME ==="
     fi
 
-    ACTIVE_VARIANT=$(readlink "$PATCH_FILE")
-    echo "=== Step 1: Applying patch ($ACTIVE_VARIANT) ==="
-
-    # Use unified patch application script (copies to both dirs + registers in both classes)
+    # Apply patch to gvsbuild
     ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/add-patch-clean.ps1 -patchPath patches/$PATCH_NAME"
 
     if [ "$MODE" = "patch" ]; then

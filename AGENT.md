@@ -24,8 +24,7 @@ glib-win-errors/
 ├── winssh                       # SSH wrapper (requires sshpass)
 ├── winscp                       # SCP wrapper (requires sshpass)
 ├── generate-patch.sh            # Generate patch from shared/glib-source changes
-├── switch-patch.sh              # Switch between patch variants
-├── rebuild-and-test.sh          # Main workflow: patch → build → test
+├── rebuild-and-test.sh          # Main workflow: generate → patch → build → test
 ├── oem/
 │   └── install.bat              # Auto-runs on first boot (enables OpenSSH)
 ├── patches/                     # Patch files and test code
@@ -235,7 +234,7 @@ Before making changes:
 - `./winssh` - SSH into Windows container (wraps sshpass)
 - `./winscp <src> <dst>` - Copy files to/from Windows (wraps sshpass)
 - `./generate-patch.sh <name>` - Generate patch from shared/glib-source/ subtree changes
-- `./switch-patch.sh [variant]` - Switch between patch variants
+- `./rebuild-and-test.sh [patch] [mode]` - Generate/apply patch, build, and test
   - No args: List available patches
   - With variant name: Switch active patch
   - `--rebuild`: Also rebuild after switching
