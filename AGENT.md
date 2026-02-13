@@ -27,7 +27,7 @@ glib-win-errors/
 ├── glib-build-test.sh          # Main workflow: generate → patch → build → test
 ├── oem/
 │   └── install.bat              # Auto-runs on first boot (enables OpenSSH)
-├── patches/                     # Patch files and test code
+├── docs/                        # Documentation and analysis
 └── shared/
     ├── setup-windows.ps1        # Main setup script (run in Windows)
     ├── rebuild-glib.ps1         # Rebuild GLib with patches

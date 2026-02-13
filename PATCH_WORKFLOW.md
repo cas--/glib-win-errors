@@ -18,9 +18,10 @@ vim shared/glib-source/glib/giowin32.c
 # Script auto-generates from git diff, applies, builds, and tests
 ```
 
-### 3. Review generated patch
+### 3. Review changes
 ```bash
-cat shared/patches/003-fix-socket-reregistration.patch
+git diff shared/glib-source/glib/giowin32.c
+# Or view generated patch in shared/patches/
 ```
 
 ### 4. Commit the changes
@@ -105,13 +106,12 @@ glib-win-errors/
 │   ├── archived/            # Historical/obsolete docs
 │   └── DEBUGGING_GUIDE.md
 ├── glib-build-test.sh      # Auto-generate patch, build, and test
+├── test-twisted.sh         # Test Twisted reactor
 ├── winssh                   # SSH wrapper for Windows VM
 ├── winscp                   # SCP wrapper for Windows VM
-├── patches/
-│   ├── 003-fix-socket-reregistration.patch
-│   ├── 003-fix-socket-reregistration-debug.patch
-│   ├── active.patch         # Symlink (not tracked in git)
-│   └── test-socket-reregistration.c
+├── docs/
+│   ├── 003-fix-socket-reregistration.md  # Patch documentation
+│   └── analysis/            # Deep-dive analysis docs
 ├── shared/                  # Windows VM shared folder
 │   ├── glib-source/         # Git subtree: GLib 2.86.3
 │   ├── twisted-source/      # Git subtree: Twisted trunk

@@ -156,7 +156,7 @@ gboolean callback(GIOChannel *chan, ...) {
 
 ### 6. Update Patch Summary
 
-**What:** `patches/003-fix-socket-reregistration.md` should reference the analysis docs.
+**What:** `docs/003-fix-socket-reregistration.md` documents the fix and references the analysis docs.
 
 **Action Required:**
 Add at bottom:
