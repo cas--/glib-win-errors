@@ -1,12 +1,12 @@
-# GLib Windows Socket Bug - Debugging Guide
+# Windows Socket Debugging Guide
 
-## The Bug in Detail
+Guide for debugging GLib socket issues on Windows, based on the socket re-registration bug fix.
+
+## Case Study: Socket Re-registration Bug
 
 **Symptom**: After `source_remove()` + `io_add_watch()` cycle, OUT events never fire on Windows.
 
-**Impact**: Twisted writes hang for 120+ seconds, causing Deluge GTK UI to be unusable on Windows.
-
-**Root Cause** (per GitLab #214): Missing `WSAEventSelect()` call in `giowin32.c`
+**Root Cause**: Missing `WSAEventSelect()` call in `giowin32.c` - socket lost event association on watch re-registration.
 
 ## What Happens
 
@@ -23,17 +23,7 @@ watch_id = GLib.io_add_watch(channel, GLib.IO_OUT, callback)
 # → Callback NEVER fires (event state lost)
 ```
 
-## Expected Test Results
-
-| Test | Linux | Windows (Broken) | Windows (Fixed) |
-|------|-------|------------------|-----------------|
-| 1. Basic OUT event | PASS | PASS | PASS |
-| 2. OUT after re-reg | PASS | **HANG (10s timeout)** | PASS |
-| 3. Rapid re-reg x10 | PASS | **STALL (1-2 cycles)** | PASS |
-| 4. Basic IN event | PASS | PASS | PASS |
-| 5. IN after re-reg | PASS | May fail | PASS |
-
-## Prior Workarounds Attempted (Twisted PR)
+## Historical Context: Prior Workarounds (Twisted PR)
 
 Three workarounds achieved 87% test pass rate but deemed "too many workarounds":
 
@@ -48,6 +38,7 @@ These worked but fixed symptoms, not root cause.
 ### 1. WSAEventSelect Call Missing
 
 **Windows socket event model**:
+
 ```c
 // Must call WSAEventSelect to associate socket with event object
 WSAEventSelect(socket, event_handle, FD_WRITE | FD_READ);
@@ -56,6 +47,7 @@ WSAEventSelect(socket, event_handle, FD_WRITE | FD_READ);
 **What's broken**: After `source_remove()`, the socket loses its event association. When `io_add_watch()` re-registers, `WSAEventSelect()` isn't called again.
 
 **Where to look**:
+
 - `g_io_win32_create_watch()` - Watch creation
 - `g_io_win32_finalize()` - Watch cleanup
 - `g_io_win32_prepare()` / `g_io_win32_check()` - Event checking
@@ -73,6 +65,7 @@ WSAEventSelect(socket, event_handle, FD_WRITE | FD_READ);
 ```
 
 **What to verify**:
+
 - Does `source_remove()` call `WSAEventSelect(socket, NULL, 0)` to reset?
 - Does new watch creation check if socket needs re-initialization?
 - Is there cached state that persists across watch removal?
@@ -89,12 +82,14 @@ C:\gtk-build\build\x64\release\glib-2.86.3\
 
 ## Debugging Approach
 
-### Phase 1: Reproduce and Confirm (Day 1)
+### Phase 1: Reproduce and Confirm
+
 1. Run `.\test-bug.ps1` to confirm bug
 2. Verify Test 2 hangs for 10s timeout
 3. Confirm Tests 3+ fail/stall
 
-### Phase 2: Add Instrumentation (Day 1-2)
+### Phase 2: Add Instrumentation
+
 Add logging to `giowin32.c`:
 
 ```c
@@ -110,10 +105,12 @@ g_print("DEBUG: WSAEventSelect(%d, events=%lx) returned %d\n",
 ```
 
 Rebuild and test to see:
+
 - Is `WSAEventSelect()` called on first registration? ✓
 - Is `WSAEventSelect()` called on re-registration? ✗ (expected)
 
-### Phase 3: Fix Implementation (Day 2-3)
+### Phase 3: Fix Implementation
+
 Based on GitLab #214, the fix likely involves:
 
 ```c
@@ -132,7 +129,8 @@ Or ensure cleanup resets socket state:
 WSAEventSelect(channel->fd, NULL, 0);  // Reset socket to blocking mode
 ```
 
-### Phase 4: Test and Iterate (Day 3+)
+### Phase 4: Test and Iterate
+
 1. `.\rebuild-glib.ps1` (~3 min)
 2. `.\test-bug.ps1` (~30 sec)
 3. Check if Test 2 now passes
@@ -142,12 +140,14 @@ WSAEventSelect(channel->fd, NULL, 0);  // Reset socket to blocking mode
 ## Key Windows API Concepts
 
 ### WSAEventSelect()
+
 - Associates socket with event object
 - **Must be called** whenever you want to wait on socket events
 - Puts socket in non-blocking mode
 - Events: `FD_READ`, `FD_WRITE`, `FD_CLOSE`, `FD_ACCEPT`, `FD_CONNECT`
 
 ### Event Model
+
 ```c
 HANDLE event = WSACreateEvent();                    // Create event
 WSAEventSelect(socket, event, FD_READ | FD_WRITE); // Associate
@@ -157,25 +157,15 @@ WSAEnumNetworkEvents(socket, event, &events);      // Get events
 
 **Critical**: If `WSAEventSelect()` isn't called after socket state changes, Windows won't signal the event object.
 
-## Success Criteria
-
-✅ All 6 tests in `test_glib_socket_bug.py` pass on Windows
-✅ No timeouts or hangs
-✅ Tests complete in < 5 seconds total
-✅ Works with Twisted's GI reactor without workarounds
-
 ## References
 
-- GitLab #214: https://gitlab.gnome.org/GNOME/glib/-/issues/214
-- GitLab #40: https://gitlab.gnome.org/GNOME/glib/-/issues/40
-- Bugzilla 766396: https://bugzilla.gnome.org/show_bug.cgi?id=766396
-- Twisted PR context: `~/Projects/Deluge/twisted/.local/`
-- WSAEventSelect docs: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsaeventselect
-
-## Timeline Estimate
-
-- **Day 1**: Setup + reproduce + add instrumentation
-- **Day 2**: Analyze logs + implement fix attempt
-- **Day 3+**: Test + iterate until working
-
-Fast iteration loop (5-10 min per cycle) makes this tractable.
+- **GLib Issues:**
+  - GitLab #214: https://gitlab.gnome.org/GNOME/glib/-/issues/214
+  - GitLab #40: https://gitlab.gnome.org/GNOME/glib/-/issues/40
+  - Bugzilla 766396: https://bugzilla.gnome.org/show_bug.cgi?id=766396
+- **Windows API:**
+  - WSAEventSelect: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsaeventselect
+  - WSAEnumNetworkEvents: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsaenumnetworkevents
+- **Project Docs:**
+  - Fix details: [socket-reregistration-fix.md](socket-reregistration-fix.md)
+  - Analysis: [analysis/glib-issue-40-analysis.md](analysis/glib-issue-40-analysis.md)
