@@ -41,7 +41,7 @@ grep -A5 "buffer_condition" gio/giounix.c
 **Priority:** Medium - Affects correctness but workaround exists (watch only `G_IO_IN`)
 
 **References:**
-- `GLIB_ISSUE_40_ANALYSIS.md` - Section "Third Proposed Fix"
+- `analysis/glib-issue-40-analysis.md` - Section "Third Proposed Fix"
 - Issue #40 comments 22, 23, 110-112
 
 ---
@@ -63,7 +63,7 @@ grep -A5 "buffer_condition" gio/giounix.c
 **Priority:** Low - Edge case, but mentioned by Kenneth as important
 
 **References:**
-- `GLIB_ISSUE_40_ANALYSIS.md` - Section "Patch 60053"
+- `analysis/glib-issue-40-analysis.md` - Section "Patch 60053"
 - Issue #40 comment 11
 
 ---
@@ -101,7 +101,7 @@ gboolean callback(GIOChannel *chan, ...) {
 **Priority:** Medium - Validates fix addresses original issue
 
 **References:**
-- `GLIB_ISSUE_40_ANALYSIS.md` - Section "Testing Against Issue #40's Scenarios"
+- `analysis/glib-issue-40-analysis.md` - Section "Testing Against Issue #40's Scenarios"
 
 ---
 
@@ -118,13 +118,13 @@ gboolean callback(GIOChannel *chan, ...) {
 
 **Action Required:**
 1. Check if `WSAEnumNetworkEvents()` is already called in `g_io_win32_check()`
-2. Review `GLIB_ISSUE_214_ANALYSIS.md` for implementation details
+2. Review `analysis/glib-issue-214-analysis.md` for implementation details
 3. If missing, determine if should be part of 003 patch or separate
 
 **Priority:** High - But may already be implemented
 
 **References:**
-- `GLIB_ISSUE_214_ANALYSIS.md` - Section "What This Means for Your Fix"
+- `analysis/glib-issue-214-analysis.md` - Section "What This Means for Your Fix"
 - Issue #214 LRN's comment (2018)
 
 ---
@@ -163,9 +163,9 @@ Add at bottom:
 ```markdown
 ## Further Reading
 
-- `GLIB_ISSUE_40_ANALYSIS.md` - Complete analysis of 2006 bug report
-- `GLIB_ISSUE_214_ANALYSIS.md` - Complete analysis of 2009 bug report
-- See NEXT_STEPS.md for open investigations and future enhancements
+- `analysis/glib-issue-40-analysis.md` - Complete analysis of 2006 bug report
+- `analysis/glib-issue-214-analysis.md` - Complete analysis of 2009 bug report
+- See next-steps.md for open investigations and future enhancements
 ```
 
 **Priority:** Low - Documentation polish
@@ -179,7 +179,7 @@ Add at bottom:
 **Action Required:**
 Add to "Fix Status" section:
 ```markdown
-- Analysis docs: `GLIB_ISSUE_40_ANALYSIS.md`, `GLIB_ISSUE_214_ANALYSIS.md`
+- Analysis docs: `analysis/glib-issue-40-analysis.md`, `analysis/glib-issue-214-analysis.md`
 - Open investigations: See `NEXT_STEPS.md` for buffer logic bug, FD_CLOSE, and test coverage
 ```
 

@@ -197,7 +197,7 @@ git checkout -b glib-socket-fix-debug
 # Add debug logging, commit, test with ./glib-build-test.sh
 ```
 
-See [PATCH_WORKFLOW.md](PATCH_WORKFLOW.md) for branching strategies and advanced workflows.
+See [docs/patch-workflow.md](docs/patch-workflow.md) for branching strategies and advanced workflows.
 
 ## Repository Structure
 
@@ -224,6 +224,6 @@ See [PATCH_WORKFLOW.md](PATCH_WORKFLOW.md) for branching strategies and advanced
 ## Further Reading
 
 - [docs/003-fix-socket-reregistration.md](docs/003-fix-socket-reregistration.md) - Fix documentation
-- [PATCH_WORKFLOW.md](PATCH_WORKFLOW.md) - Subtree workflow and branching
-- [NEXT_STEPS.md](NEXT_STEPS.md) - Open investigations and future work
+- [docs/patch-workflow.md](docs/patch-workflow.md) - Subtree workflow and branching
+- [docs/next-steps.md](docs/next-steps.md) - Open investigations and future work
 - [docs/analysis/](docs/analysis/) - Deep-dive analysis of GLib issues #40 and #214
