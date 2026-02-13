@@ -229,25 +229,20 @@ Before making changes:
 
 - `./winssh` - SSH into Windows container (wraps sshpass)
 - `./winscp <src> <dst>` - Copy files to/from Windows (wraps sshpass)
-- `./generate-patch.sh <name>` - Generate patch from shared/glib-source/ subtree changes
-- `./glib-build-test.sh [patch] [mode]` - Generate/apply patch, build, and test
-  - No args: List available patches
-  - With variant name: Switch active patch
-  - `--rebuild`: Also rebuild after switching
-- `./glib-build-test.sh [mode]` - Main workflow script
-  - `all` (default) - Build and test
+- `./glib-build-test.sh [mode]` - Main workflow: generate patch, build, test
+  - (default) - Build and test
   - `test` - Test only
   - `build` - Build only
-  - `debug` - Build and run debug script
-  - `patch` - Deploy patch only
+- `./test-twisted.sh` - Test Twisted GI reactor
 
 ### Windows PowerShell Scripts
 
-Located in `C:\Users\Docker\Desktop\Shared`:
+Located in `C:\Users\Docker\Desktop\Shared\scripts\`:
 - `setup-windows.ps1` - One-time environment setup
-- `rebuild-glib.ps1` - Rebuild GLib with patches (called by glib-build-test.sh)
-- `test-with-pytest.ps1` - Run pytest test suite with JSON report
-- `add-patch.ps1` - Register patch in gvsbuild config
+- `apply-glib-patch.ps1` - Generate/apply patch to gvsbuild
+- `rebuild-glib.ps1` - Rebuild GLib with patches
+- `test-glib.ps1` - Run GLib test suite with pytest
+- `test-twisted.ps1` - Run Twisted reactor tests
 
 ## Important Notes
 
