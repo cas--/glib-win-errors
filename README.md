@@ -1,4 +1,4 @@
-# GLib Windows Socket Event Delivery - FIXED ✓
+# GLib Windows Socket Event Delivery - FIXED
 
 **Status: Fix verified and working!** All tests passing.
 
@@ -7,11 +7,13 @@ Minimal reproduction and fix for GLib's broken socket event delivery on Windows,
 ## Quick Start
 
 **Test the fix:**
+
 ```bash
 ./glib-build-test.sh    # Build GLib with patch and run tests
 ```
 
 **Expected results:**
+
 ```
 [PASS] test_01_basic_out_event (0.01s)
 [PASS] test_02_reregistration_out_event (0.01s)
@@ -22,6 +24,7 @@ Minimal reproduction and fix for GLib's broken socket event delivery on Windows,
 
 - Docker with KVM support (for Windows VM)
 - `sshpass` for automated SSH authentication
+
   ```bash
   # Ubuntu/Debian
   sudo apt install sshpass
@@ -46,9 +49,7 @@ GLib's Windows socket implementation (`glib/giowin32.c`) fails to deliver socket
 
 ### Prior Work
 
-Twisted PR with three workarounds achieved 87% test pass rate (350/403), but the approach was deemed too many workarounds for upstream acceptance. See:
-- `~/Projects/Deluge/twisted/.local/PR_DESCRIPTION.md`
-- `~/Projects/Deluge/twisted/.local/PR_JUSTIFICATION.md`
+A Twisted PR with three workarounds achieved 87% test pass rate (350/403), but the approach papered over the root cause with hacky workarounds rather than fixing the underlying GLib bug.
 
 ## Strategy
 
@@ -59,6 +60,7 @@ Fix GLib itself and distribute via [gvsbuild](https://github.com/wingtk/gvsbuild
 **Root cause:** `giowin32.c` cached `event_mask` across watch removal/re-registration, causing `WSAEventSelect()` to be skipped for new watches on the same socket.
 
 **Solution:** Reset `event_mask` in two places:
+
 1. `g_io_win32_sock_create_watch()` - Force fresh WSAEventSelect for new watches
 2. `g_io_win32_finalize()` - Clean state on channel close
 
@@ -68,11 +70,11 @@ See [docs/socket-reregistration-fix.md](docs/socket-reregistration-fix.md) for t
 
 `shared/tests/test_glib_with_pytest.py` - Three tests validating the fix:
 
-| Test | Description | Status |
-|------|-------------|--------|
-| test_01_basic_out_event | Basic write-ready event | ✓ PASS |
+| Test                             | Description                                | Status |
+| -------------------------------- | ------------------------------------------ | ------ |
+| test_01_basic_out_event          | Basic write-ready event                    | ✓ PASS |
 | test_02_reregistration_out_event | OUT event after source_remove/io_add_watch | ✓ PASS |
-| test_03_rapid_reregistration | 10 rapid re-registration cycles | ✓ PASS |
+| test_03_rapid_reregistration     | 10 rapid re-registration cycles            | ✓ PASS |
 
 ## Windows Development Environment
 
@@ -117,6 +119,7 @@ These wrappers handle authentication and connection settings automatically.
 **Note:** `winssh` and `winscp` require `sshpass` (see Prerequisites above).
 
 To customize, add to [docker-compose.yml](docker-compose.yml):
+
 ```yaml
 environment:
   USERNAME: "myuser"
@@ -128,17 +131,20 @@ environment:
 The shared folder is mounted at `C:\Users\Docker\Desktop\Shared`.
 
 SSH in and verify you have admin privileges:
+
 ```powershell
 whoami /groups | Select-String "S-1-16-12288"
 ```
 
 Run the setup script:
+
 ```powershell
 cd C:\Users\Docker\Desktop\Shared
 .\setup-windows.ps1
 ```
 
 This installs:
+
 - Visual Studio 2022 Build Tools
 - MSYS2
 - Git, uv (Python package manager)
@@ -147,6 +153,7 @@ This installs:
 ### Build and Test Cycle
 
 **Development workflow:**
+
 ```bash
 # 1. Edit the source (GLib is a git subtree)
 vim shared/glib-source/glib/giowin32.c
@@ -162,6 +169,7 @@ vim shared/glib-source/glib/giowin32.c
 ```
 
 **Test modes:**
+
 ```bash
 ./glib-build-test.sh        # Full: build + test (default)
 ./glib-build-test.sh test   # Test only (skip build)
@@ -169,6 +177,7 @@ vim shared/glib-source/glib/giowin32.c
 ```
 
 **Manual testing (inside Windows VM):**
+
 ```bash
 ./winssh    # SSH into Windows
 
