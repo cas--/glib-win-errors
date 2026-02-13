@@ -2,22 +2,20 @@
 # Rebuild GLib with local patches and run tests on Windows VM
 #
 # Usage:
-#   ./rebuild-and-test.sh [patch-name] [mode]
-#   ./rebuild-and-test.sh                    # Auto-generate from working tree + build + test
-#   ./rebuild-and-test.sh 003                # Use specific patch + build + test
-#   ./rebuild-and-test.sh 003 test           # Use patch, test only (no build)
-#   ./rebuild-and-test.sh 003 build          # Use patch, build only (no test)
-#   ./rebuild-and-test.sh 003 patch          # Apply patch only
+#   ./rebuild-and-test.sh [mode]             # Auto-generate from working tree
+#   ./rebuild-and-test.sh test               # Test only (no build)
+#   ./rebuild-and-test.sh build              # Build only (no test)
 #
 # Workflow:
-#   1. Generates patch from shared/glib-source/ changes (or uses specified patch)
-#   2. Applies patch to gvsbuild (copies + registers)
+#   1. Auto-generates patch from shared/glib-source/ git diff
+#   2. Applies to gvsbuild (copy + register) via Windows script
 #   3. Rebuilds GLib (~100-120s)
 #   4. Runs pytest test suite
 #
 # Prerequisites:
 #   - Windows VM running (docker compose up)
 #   - ./winssh and ./winscp helpers in place
+#   - Changes in shared/glib-source/glib/giowin32.c
 
 set -e
 
@@ -25,50 +23,27 @@ SHARED_DIR="C:/Users/Docker/Desktop/Shared"
 LOCAL_SHARED="./shared"
 
 # Parse arguments
-if [ -z "$1" ] || [[ "$1" =~ ^(all|test|build|debug|patch)$ ]]; then
-    # No patch name, auto-generate
-    PATCH_NAME="003-fix-socket-reregistration.patch"
-    MODE="${1:-all}"
-    AUTO_GENERATE=true
-else
-    # Patch name provided
-    PATCH_NAME="$1"
-    [[ ! "$PATCH_NAME" =~ \.patch$ ]] && PATCH_NAME="${PATCH_NAME}.patch"
-    MODE="${2:-all}"
-    AUTO_GENERATE=false
-fi
+MODE="${1:-all}"
 
 # ── Validate mode ─────────────────────────────────────────────────────
 case "$MODE" in
-    all|test|build|debug|patch) ;;
+    all|test|build|debug) ;;
     *)
-        echo "Usage: $0 [patch-name] [mode]"
-        echo "  $0              # Auto-generate + build + test"
-        echo "  $0 003          # Use patch + build + test"
-        echo "  $0 003 test     # Use patch, test only"
-        echo "  $0 003 build    # Use patch, build only"
-        echo "  $0 003 patch    # Apply patch only"
+        echo "Usage: $0 [mode]"
+        echo "  $0          # Auto-generate + build + test (default)"
+        echo "  $0 test     # Test only (skip build)"
+        echo "  $0 build    # Build only (skip test)"
+        echo "  $0 debug    # Build + run debug test"
         exit 1
         ;;
 esac
 
-# ── Step 1: Generate/Deploy patch ─────────────────────────────────────
+# ── Step 1: Generate and apply patch ──────────────────────────────────
 if [ "$MODE" != "test" ]; then
-    if [ "$AUTO_GENERATE" = true ]; then
-        echo "=== Step 1: Generating patch from working tree ==="
-        ./generate-patch.sh 003
-    else
-        echo "=== Step 1: Using patch: $PATCH_NAME ==="
-    fi
+    echo "=== Step 1: Generating and applying patch ==="
 
-    # Apply patch to gvsbuild
-    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/add-patch-clean.ps1 -patchPath patches/$PATCH_NAME"
-
-    if [ "$MODE" = "patch" ]; then
-        echo ""
-        echo "=== Done (patch only) ==="
-        exit 0
-    fi
+    # Unified script does: git diff → generate → copy → register
+    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/apply-glib-patch.ps1 -source glib-source"
 
     # Rebuild GLib via gvsbuild
     echo ""

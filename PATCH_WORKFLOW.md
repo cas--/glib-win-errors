@@ -8,65 +8,59 @@ GLib 2.86.3 is tracked as a git subtree at `shared/glib-source/`. Local changes 
 
 ### 1. Edit the source file
 ```bash
-cd shared/glib-source
-vim glib/giowin32.c
+vim shared/glib-source/glib/giowin32.c
 # Make your changes...
-cd ../..
 ```
 
-### 2. Generate the patch
+### 2. Test (auto-generates patch)
 ```bash
-./generate-patch.sh 003-fix-socket-reregistration
-# or with full name:
-./generate-patch.sh 003-fix-socket-reregistration.patch
+./rebuild-and-test.sh
+# Script auto-generates from git diff, applies, builds, and tests
 ```
 
-### 3. Review and test
+### 3. Review generated patch
 ```bash
-cat patches/003-fix-socket-reregistration.patch
-./rebuild-and-test.sh 003
+cat shared/patches/003-fix-socket-reregistration.patch
 ```
 
 ### 4. Commit the changes
 ```bash
-git add shared/glib-source patches/003-fix-socket-reregistration.patch
+git add shared/glib-source
 git commit -m "Update socket reregistration fix"
 ```
 
 ### 5. Reset the changes (if needed)
 ```bash
-git checkout -- shared/glib-source/glib/giowin32.c
+git restore shared/glib-source/glib/giowin32.c
 ```
 
 ## Creating a Variant (e.g., debug version)
 
 ```bash
-# Start from a clean state or existing fix branch
+# Create branch for variant
 git checkout -b fix-003-debug
 
-# Edit the source
-cd shared/glib-source
-vim glib/giowin32.c  # Add debug logging
-cd ../..
+# Edit the source (add debug logging)
+vim shared/glib-source/glib/giowin32.c
 
-# Generate variant
-./generate-patch.sh 003-fix-socket-reregistration-debug
+# Test (auto-generates debug patch)
+./rebuild-and-test.sh
 
 # Commit the variant
-git add shared/glib-source patches/003-fix-socket-reregistration-debug.patch
+git add shared/glib-source
 git commit -m "Add debug variant of socket reregistration fix"
 ```
 
-## Testing Different Patches
+## Testing Different Variants
 
+Use git branches:
 ```bash
-# Test specific patch
-./rebuild-and-test.sh 003
+# Switch to debug variant branch
+git checkout fix-003-debug
+./rebuild-and-test.sh
 
-# Test debug variant
-./rebuild-and-test.sh 003-debug
-
-# Auto-generate from working tree
+# Switch back to main fix
+git checkout fix-003
 ./rebuild-and-test.sh
 ```
 
@@ -110,8 +104,7 @@ glib-win-errors/
 │   ├── analysis/            # Deep-dive analysis docs
 │   ├── archived/            # Historical/obsolete docs
 │   └── DEBUGGING_GUIDE.md
-├── generate-patch.sh        # Generate patch from subtree changes
-├── rebuild-and-test.sh      # Main build and test workflow
+├── rebuild-and-test.sh      # Auto-generate patch, build, and test
 ├── winssh                   # SSH wrapper for Windows VM
 ├── winscp                   # SCP wrapper for Windows VM
 ├── patches/

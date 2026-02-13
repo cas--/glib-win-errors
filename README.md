@@ -202,12 +202,12 @@ cd "C:\Users\Docker\Desktop\Shared"
 **Quick Iteration (Recommended):**
 ```bash
 # 1. Edit the GLib source file
-vim ./shared/glib-source/giowin32.c
+vim shared/glib-source/glib/giowin32.c
 
 # 2. Rebuild and test in one command
 ./rebuild-and-test.sh
 
-# That's it! Repeat until all tests pass.
+# That's it! The script auto-generates patch from git diff and deploys it.
 ```
 
 **Manual Step-by-Step:**
