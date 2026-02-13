@@ -53,13 +53,10 @@ if [ "$MODE" != "test" ]; then
     fi
 
     ACTIVE_VARIANT=$(readlink "$PATCH_FILE")
-    echo "=== Step 1: Deploying patch ($ACTIVE_VARIANT) ==="
-    ./winscp "$PATCH_FILE" "docker@localhost:$REMOTE_PATCH_DIR/$PATCH_NAME"
-    echo "  Deployed to $REMOTE_PATCH_DIR/$PATCH_NAME"
+    echo "=== Step 1: Applying patch ($ACTIVE_VARIANT) ==="
 
-    # Ensure patch is registered in gvsbuild project config
-    echo "  Registering patch in gvsbuild..."
-    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/add-patch.ps1"
+    # Use unified patch application script (copies to both dirs + registers in both classes)
+    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/add-patch-clean.ps1 -patchPath $PATCH_NAME"
 
     if [ "$MODE" = "patch" ]; then
         echo ""
