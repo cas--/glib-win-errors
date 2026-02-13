@@ -23,7 +23,7 @@ Minimal reproduction and fix development for GLib's broken socket event delivery
 
 Or rebuild GLib with your patches and test:
 ```bash
-./rebuild-and-test.sh
+./glib-build-test.sh
 ```
 
 📋 See [TESTING_SETUP.md](TESTING_SETUP.md) for complete testing documentation.
@@ -147,11 +147,11 @@ After setup completes, iterate quickly with these scripts:
 **Option 1: Full Build and Test (Recommended):**
 ```bash
 # Rebuild GLib with your patches and run tests
-./rebuild-and-test.sh          # Build and test (default)
-./rebuild-and-test.sh test     # Test only (skip rebuild)
-./rebuild-and-test.sh build    # Build only (skip tests)
-./rebuild-and-test.sh debug    # Build and run debug script
-./rebuild-and-test.sh patch    # Deploy patch only
+./glib-build-test.sh          # Build and test (default)
+./glib-build-test.sh test     # Test only (skip rebuild)
+./glib-build-test.sh build    # Build only (skip tests)
+./glib-build-test.sh debug    # Build and run debug script
+./glib-build-test.sh patch    # Deploy patch only
 
 # This will:
 # 1. Generate patch from shared/glib-source/giowin32.c
@@ -205,7 +205,7 @@ cd "C:\Users\Docker\Desktop\Shared"
 vim shared/glib-source/glib/giowin32.c
 
 # 2. Rebuild and test in one command
-./rebuild-and-test.sh
+./glib-build-test.sh
 
 # That's it! The script auto-generates patch from git diff and deploys it.
 ```
@@ -219,13 +219,13 @@ vim shared/glib-source/glib/giowin32.c
 vim ./shared/glib-source/giowin32.c
 
 # 3. Deploy patch and rebuild GLib
-./rebuild-and-test.sh build
+./glib-build-test.sh build
 
 # 4. Test again
-./rebuild-and-test.sh test
+./glib-build-test.sh test
 
 # Or combine steps 3-4:
-./rebuild-and-test.sh
+./glib-build-test.sh
 
 # Repeat steps 2-4 until all tests pass
 ```

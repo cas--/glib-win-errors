@@ -14,7 +14,7 @@ vim shared/glib-source/glib/giowin32.c
 
 ### 2. Test (auto-generates patch)
 ```bash
-./rebuild-and-test.sh
+./glib-build-test.sh
 # Script auto-generates from git diff, applies, builds, and tests
 ```
 
@@ -44,7 +44,7 @@ git checkout -b fix-003-debug
 vim shared/glib-source/glib/giowin32.c
 
 # Test (auto-generates debug patch)
-./rebuild-and-test.sh
+./glib-build-test.sh
 
 # Commit the variant
 git add shared/glib-source
@@ -57,11 +57,11 @@ Use git branches:
 ```bash
 # Switch to debug variant branch
 git checkout fix-003-debug
-./rebuild-and-test.sh
+./glib-build-test.sh
 
 # Switch back to main fix
 git checkout fix-003
-./rebuild-and-test.sh
+./glib-build-test.sh
 ```
 
 ## Working with Branches for Multiple Fixes
@@ -104,7 +104,7 @@ glib-win-errors/
 │   ├── analysis/            # Deep-dive analysis docs
 │   ├── archived/            # Historical/obsolete docs
 │   └── DEBUGGING_GUIDE.md
-├── rebuild-and-test.sh      # Auto-generate patch, build, and test
+├── glib-build-test.sh      # Auto-generate patch, build, and test
 ├── winssh                   # SSH wrapper for Windows VM
 ├── winscp                   # SCP wrapper for Windows VM
 ├── patches/

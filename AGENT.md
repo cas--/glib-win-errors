@@ -24,7 +24,7 @@ glib-win-errors/
 ├── winssh                       # SSH wrapper (requires sshpass)
 ├── winscp                       # SCP wrapper (requires sshpass)
 ├── generate-patch.sh            # Generate patch from shared/glib-source changes
-├── rebuild-and-test.sh          # Main workflow: generate → patch → build → test
+├── glib-build-test.sh          # Main workflow: generate → patch → build → test
 ├── oem/
 │   └── install.bat              # Auto-runs on first boot (enables OpenSSH)
 ├── patches/                     # Patch files and test code
@@ -85,12 +85,12 @@ The shared folder is mounted at `C:\Users\Docker\Desktop\Shared`.
 vim ./shared/glib-source/giowin32.c
 
 # 3. Rebuild GLib with patches and test
-./rebuild-and-test.sh
+./glib-build-test.sh
 
 # Repeat steps 2-3 until all tests pass
 ```
 
-The `rebuild-and-test.sh` script:
+The `glib-build-test.sh` script:
 1. Generates a patch from `shared/glib-source/giowin32.c`
 2. Deploys patch to Windows gvsbuild
 3. Rebuilds GLib (~100-120s)
@@ -234,11 +234,11 @@ Before making changes:
 - `./winssh` - SSH into Windows container (wraps sshpass)
 - `./winscp <src> <dst>` - Copy files to/from Windows (wraps sshpass)
 - `./generate-patch.sh <name>` - Generate patch from shared/glib-source/ subtree changes
-- `./rebuild-and-test.sh [patch] [mode]` - Generate/apply patch, build, and test
+- `./glib-build-test.sh [patch] [mode]` - Generate/apply patch, build, and test
   - No args: List available patches
   - With variant name: Switch active patch
   - `--rebuild`: Also rebuild after switching
-- `./rebuild-and-test.sh [mode]` - Main workflow script
+- `./glib-build-test.sh [mode]` - Main workflow script
   - `all` (default) - Build and test
   - `test` - Test only
   - `build` - Build only
@@ -249,7 +249,7 @@ Before making changes:
 
 Located in `C:\Users\Docker\Desktop\Shared`:
 - `setup-windows.ps1` - One-time environment setup
-- `rebuild-glib.ps1` - Rebuild GLib with patches (called by rebuild-and-test.sh)
+- `rebuild-glib.ps1` - Rebuild GLib with patches (called by glib-build-test.sh)
 - `test-with-pytest.ps1` - Run pytest test suite with JSON report
 - `add-patch.ps1` - Register patch in gvsbuild config
 

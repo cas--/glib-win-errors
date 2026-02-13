@@ -2,9 +2,9 @@
 # Rebuild GLib with local patches and run tests on Windows VM
 #
 # Usage:
-#   ./rebuild-and-test.sh [mode]             # Auto-generate from working tree
-#   ./rebuild-and-test.sh test               # Test only (no build)
-#   ./rebuild-and-test.sh build              # Build only (no test)
+#   ./glib-build-test.sh [mode]             # Auto-generate from working tree
+#   ./glib-build-test.sh test               # Test only (no build)
+#   ./glib-build-test.sh build              # Build only (no test)
 #
 # Workflow:
 #   1. Auto-generates patch from shared/glib-source/ git diff
