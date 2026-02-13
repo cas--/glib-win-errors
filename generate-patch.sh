@@ -35,7 +35,7 @@ if [[ ! "$PATCH_NAME" =~ \.patch$ ]]; then
 fi
 
 PATCH_FILE="./patches/$PATCH_NAME"
-SHARED_PATCH_FILE="./shared/$PATCH_NAME"
+SHARED_PATCH_FILE="./shared/patches/$PATCH_NAME"
 
 # Check prerequisites
 if [ ! -d "$GLIB_SUBMODULE" ]; then

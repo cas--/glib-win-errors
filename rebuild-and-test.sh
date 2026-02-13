@@ -26,7 +26,6 @@ SHARED_DIR="C:/Users/Docker/Desktop/Shared"
 LOCAL_SHARED="./shared"
 PATCH_FILE="./patches/active.patch"
 PATCH_NAME="003-fix-socket-reregistration.patch"
-REMOTE_PATCH_DIR="C:/gtk-build/github/gvsbuild/gvsbuild/patches/glib-base"
 
 MODE="${1:-all}"
 
@@ -56,7 +55,7 @@ if [ "$MODE" != "test" ]; then
     echo "=== Step 1: Applying patch ($ACTIVE_VARIANT) ==="
 
     # Use unified patch application script (copies to both dirs + registers in both classes)
-    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/add-patch-clean.ps1 -patchPath $PATCH_NAME"
+    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/add-patch-clean.ps1 -patchPath patches/$PATCH_NAME"
 
     if [ "$MODE" = "patch" ]; then
         echo ""
@@ -68,7 +67,7 @@ if [ "$MODE" != "test" ]; then
     echo ""
     echo "=== Step 2: Rebuilding GLib ==="
     START_TIME=$(date +%s)
-    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/rebuild-glib.ps1" 2>&1
+    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/rebuild-glib.ps1" 2>&1
     END_TIME=$(date +%s)
     echo "  Build took $((END_TIME - START_TIME))s"
 
@@ -83,11 +82,11 @@ fi
 if [ "$MODE" = "debug" ]; then
     echo ""
     echo "=== Step 3: Running debug test ==="
-    ./winssh "powershell -ExecutionPolicy Bypass -Command \"\\\$env:Path = 'C:\\gtk-build\\gtk\\x64\\release\\bin;' + \\\$env:Path; \\\$env:GI_TYPELIB_PATH = 'C:\\gtk-build\\gtk\\x64\\release\\lib\\girepository-1.0'; python $SHARED_DIR/debug_test.py 2>&1\""
+    ./winssh "powershell -ExecutionPolicy Bypass -Command \"\\\$env:Path = 'C:\\gtk-build\\gtk\\x64\\release\\bin;' + \\\$env:Path; \\\$env:GI_TYPELIB_PATH = 'C:\\gtk-build\\gtk\\x64\\release\\lib\\girepository-1.0'; python $SHARED_DIR/tests/debug_test.py 2>&1\""
 else
     echo ""
     echo "=== Step 3: Running tests ==="
-    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/test-with-pytest.ps1" 2>&1
+    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/test-with-pytest.ps1" 2>&1
 
     echo ""
     echo "Fetching test report..."

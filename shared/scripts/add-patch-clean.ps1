@@ -21,6 +21,7 @@ $glibPy = "$gvsbuildRoot\gvsbuild\projects\glib.py"
 $patchDirBase = "$gvsbuildRoot\gvsbuild\patches\glib-base"
 $patchDirGlib = "$gvsbuildRoot\gvsbuild\patches\glib"
 $sharedDir = "C:\Users\Docker\Desktop\Shared"
+$sharedPatches = "$sharedDir\patches"
 
 # Normalize patch name
 $patchFile = Split-Path $patchPath -Leaf
@@ -31,13 +32,15 @@ if ($patchFile -notmatch '\.patch$') {
 # Find source patch
 if (Test-Path $patchPath) {
     $sourcePatch = $patchPath
-} elseif (Test-Path "$sharedDir\$patchFile") {
-    $sourcePatch = "$sharedDir\$patchFile"
+} elseif (Test-Path "$sharedPatches\$patchFile") {
+    $sourcePatch = "$sharedPatches\$patchFile"
 } elseif (Test-Path "$sharedDir\$patchPath") {
     $sourcePatch = "$sharedDir\$patchPath"
+} elseif (Test-Path "$sharedPatches\$patchPath") {
+    $sourcePatch = "$sharedPatches\$patchPath"
 } else {
     Write-Host "ERROR: Patch not found" -ForegroundColor Red
-    Write-Host "Tried: $patchPath, $sharedDir\$patchFile, $sharedDir\$patchPath"
+    Write-Host "Tried: $patchPath, $sharedPatches\$patchFile, $sharedDir\$patchPath"
     exit 1
 }
 

@@ -16,3 +16,6 @@ shared/__pycache__/
 *.obj
 *.lib
 *.dll
+
+# Generated patches (canonical patches are in patches/ at root)
+shared/patches/

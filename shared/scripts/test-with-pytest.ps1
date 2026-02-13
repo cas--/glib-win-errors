@@ -12,12 +12,14 @@ Write-Host "Ensuring pytest is installed..." -ForegroundColor Yellow
 python -m pip install --quiet pytest pytest-json-report
 
 # Run tests
-$testPath = Join-Path $PSScriptRoot "test_glib_with_pytest.py"
+$sharedDir = Split-Path $PSScriptRoot -Parent
+$testPath = Join-Path $sharedDir "tests\test_glib_with_pytest.py"
+$reportPath = Join-Path $sharedDir "test-report.json"
 Write-Host "Running: pytest $testPath`n" -ForegroundColor Yellow
-python -m pytest $testPath -v --tb=short --json-report --json-report-file="$PSScriptRoot\test-report.json" --json-report-indent=2
+python -m pytest $testPath -v --tb=short --json-report --json-report-file="$reportPath" --json-report-indent=2
 
 $endTime = Get-Date
 $duration = $endTime - $startTime
 Write-Host "`n=== Tests Complete ===" -ForegroundColor Green
 Write-Host "Duration: $($duration.ToString('mm\:ss'))" -ForegroundColor Gray
-Write-Host "Report saved to: $PSScriptRoot\test-report.json" -ForegroundColor Cyan
+Write-Host "Report saved to: $reportPath" -ForegroundColor Cyan
