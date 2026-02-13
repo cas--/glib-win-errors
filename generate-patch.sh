@@ -44,14 +44,12 @@ if [ ! -d "$GLIB_SUBMODULE" ]; then
     exit 1
 fi
 
-# Check for uncommitted changes in submodule
-cd "$GLIB_SUBMODULE"
-if ! git diff --quiet glib/giowin32.c; then
+# Check for uncommitted changes in subtree
+if ! git diff --quiet "$GLIB_SUBMODULE/glib/giowin32.c"; then
     HAS_CHANGES=true
 else
     HAS_CHANGES=false
 fi
-cd ..
 
 if [ "$HAS_CHANGES" = "false" ]; then
     echo "ERROR: No changes detected in shared/glib-source/glib/giowin32.c"
@@ -63,9 +61,8 @@ fi
 echo "Generating patch: $PATCH_NAME"
 echo "  From: shared/glib-source (git diff)"
 
-cd "$GLIB_SUBMODULE"
-git diff glib/giowin32.c > "../../$PATCH_FILE"
-cd ../..
+# Use git diff from root on the subtree path
+git diff "$GLIB_SUBMODULE/glib/giowin32.c" > "$PATCH_FILE"
 
 # Also copy to shared/ for Windows VM access
 cp "$PATCH_FILE" "$SHARED_PATCH_FILE"
