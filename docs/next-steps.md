@@ -172,21 +172,6 @@ Add at bottom:
 
 ---
 
-### 7. Update MEMORY.md
-
-**What:** Add pointer to analysis docs and open investigations.
-
-**Action Required:**
-Add to "Fix Status" section:
-```markdown
-- Analysis docs: `analysis/glib-issue-40-analysis.md`, `analysis/glib-issue-214-analysis.md`
-- Open investigations: See `NEXT_STEPS.md` for buffer logic bug, FD_CLOSE, and test coverage
-```
-
-**Priority:** Low - But helpful for context in new sessions
-
----
-
 ## Research Questions
 
 ### 8. Why Wasn't This Fixed Upstream?
