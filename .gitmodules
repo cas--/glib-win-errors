@@ -1,6 +1,0 @@
-[submodule "glib-source"]
-	path = glib-source
-	url = https://gitlab.gnome.org/GNOME/glib.git
-[submodule "shared/twisted-source"]
-	path = shared/twisted-source
-	url = git@github.com:cas--/twisted.git
