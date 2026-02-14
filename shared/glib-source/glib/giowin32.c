@@ -788,6 +788,30 @@ g_io_win32_prepare (GSource *source,
 		     (channel->last_events & FD_CLOSE) ? " (preserving FD_CLOSE)" : "");
 	  channel->last_events = (channel->last_events & FD_CLOSE);
 
+	  /* FD_CLOSE is edge-triggered: if the peer closed while no
+	   * watch was active, the event was lost.  Probe with a zero-
+	   * byte recv(MSG_PEEK) to detect this.  If the socket has EOF
+	   * (returns 0), synthesise FD_CLOSE so check() delivers
+	   * G_IO_HUP.
+	   */
+	  if (!(channel->last_events & FD_CLOSE))
+	    {
+	      char dummy;
+	      int ret = recv (channel->fd, &dummy, 1, MSG_PEEK);
+
+	      if (channel->debug)
+		g_print ("\n  recv(MSG_PEEK) on sock=%d returned %d (err=%d)",
+			 channel->fd, ret, (ret == SOCKET_ERROR) ? WSAGetLastError () : 0);
+
+	      if (ret == 0)
+		{
+		  if (channel->debug)
+		    g_print (" -> synthesising FD_CLOSE");
+		  channel->last_events |= FD_CLOSE;
+		  WSASetEvent ((WSAEVENT) watch->pollfd.fd);
+		}
+	    }
+
 	  if ((event_mask & FD_WRITE) &&
 	      !channel->write_would_have_blocked)
 	    {
