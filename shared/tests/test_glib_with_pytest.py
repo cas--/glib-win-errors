@@ -214,6 +214,59 @@ class TestGLibSocketBugs:
         assert result["hup"], \
             f"G_IO_HUP never delivered (got {result['reads']} reads, waited {result.get('elapsed', '?'):.1f}s)"
 
+    def test_05_hup_sticky_after_drain(self):
+        """Test 5: G_IO_HUP must persist across multiple poll cycles.
+
+        FD_CLOSE is edge-triggered on Windows — WSAEnumNetworkEvents reports
+        it only once. After the first delivery, subsequent polls return only
+        FD_READ. If the application drains data on the first callback (getting
+        IN|HUP) but keeps the watch alive, G_IO_HUP must continue to be
+        delivered on subsequent polls. Without FD_CLOSE stickiness, the watch
+        gets stuck delivering only G_IO_IN forever.
+        """
+        client, peer = create_connected_pair()
+        loop = GLib.MainLoop()
+        result = {"hup_count": 0, "in_count": 0, "target_hups": 3}
+        start = time.time()
+
+        def on_event(fd, condition):
+            if condition & GLib.IOCondition.IN:
+                result["in_count"] += 1
+                # Drain any data
+                try:
+                    client.recv(4096)
+                except BlockingIOError:
+                    pass
+            if condition & GLib.IOCondition.HUP:
+                result["hup_count"] += 1
+                if result["hup_count"] >= result["target_hups"]:
+                    result["elapsed"] = time.time() - start
+                    loop.quit()
+                    return False
+            return True
+
+        def on_timeout():
+            result["elapsed"] = time.time() - start
+            loop.quit()
+            return False
+
+        target = make_watch_target(client.fileno())
+        GLib.io_add_watch(target, GLib.IOCondition.IN | GLib.IOCondition.HUP, on_event)
+        GLib.timeout_add_seconds(TIMEOUT_SECONDS, on_timeout)
+
+        # Send data and close — first poll gets FD_READ|FD_CLOSE,
+        # subsequent polls must still deliver G_IO_HUP
+        peer.send(b"hello")
+        time.sleep(0.01)
+        peer.close()
+
+        loop.run()
+        client.close()
+
+        assert result["hup_count"] >= result["target_hups"], \
+            f"G_IO_HUP only delivered {result['hup_count']}/{result['target_hups']} times " \
+            f"({result['in_count']} IN events, waited {result.get('elapsed', '?'):.1f}s)"
+
 
 if __name__ == '__main__':
     print("=" * 70)

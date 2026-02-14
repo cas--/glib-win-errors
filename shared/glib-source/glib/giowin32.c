@@ -784,8 +784,9 @@ g_io_win32_prepare (GSource *source,
 	    }
 
 	  if (channel->debug)
-	    g_print ("\n  setting last_events=0");
-	  channel->last_events = 0;
+	    g_print ("\n  setting last_events=0%s",
+		     (channel->last_events & FD_CLOSE) ? " (preserving FD_CLOSE)" : "");
+	  channel->last_events = (channel->last_events & FD_CLOSE);
 
 	  if ((event_mask & FD_WRITE) &&
 	      !channel->write_would_have_blocked)
@@ -895,7 +896,8 @@ g_io_win32_check (GSource *source)
 
 	  if (watch->pollfd.revents != 0 &&
 	      events.lNetworkEvents == 0 &&
-	      !(channel->event_mask & FD_WRITE))
+	      !(channel->event_mask & FD_WRITE) &&
+	      !(channel->last_events & FD_CLOSE))
 	    {
 	      channel->event_mask = 0;
 	      if (channel->debug)
@@ -923,7 +925,13 @@ g_io_win32_check (GSource *source)
 	      channel->ever_writable = TRUE;
 	      ResetEvent ((HANDLE) watch->pollfd.fd);
 	    }
-	  channel->last_events = events.lNetworkEvents;
+	  /* Preserve FD_CLOSE across polls: it is edge-triggered and
+	   * WSAEnumNetworkEvents() only reports it once, but the
+	   * application needs G_IO_HUP on every subsequent check()
+	   * until the watch is removed.
+	   */
+	  channel->last_events = events.lNetworkEvents
+	    | (channel->last_events & FD_CLOSE);
 	}
 
       watch->pollfd.revents = 0;
