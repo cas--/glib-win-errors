@@ -11,6 +11,22 @@
 
 ## Immediate Investigations
 
+### 0. Investigate FD_CLOSE / connection error delivery during abortConnection
+
+**What:** Twisted's `test_resumeProducingThrows` (abort test) times out on Windows with the GI reactor. The connection reset (RST) event never gets delivered to Twisted.
+
+**Root Cause (suspected):** Same class of bug as the `FD_WRITE` fix — `FD_CLOSE` is edge-triggered on Windows and may be lost during the source_remove/io_add_watch cycle that `abortConnection` triggers. In `check()`, `FD_CLOSE` → `G_IO_HUP` mapping is gated behind `last_events` not having `FD_WRITE` (line 939), which could suppress it.
+
+**Action Required:**
+1. Run `test_resumeProducingThrows` with GLib debug logging (`G_WIN32_DEBUG=1`) to see what events are delivered
+2. Check if `FD_CLOSE` fires at all after the abort, or is lost during re-registration
+3. If lost: extend the `event_mask` reset fix to cover `FD_CLOSE` delivery
+4. Related to FD_CLOSE stickiness investigation below (#2)
+
+**Priority:** High - Blocks Twisted test suite passing
+
+---
+
 ### 1. Check prepare() Buffer Logic Bug (Issue #40, Bug C)
 
 **What:** Kenneth Haley identified in 2006 that `prepare()` return logic is broken on BOTH Windows and Unix.

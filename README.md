@@ -1,6 +1,6 @@
-# GLib Windows Socket Event Delivery - FIXED
+# GLib Windows Socket Event Delivery 
 
-**Status: Fix verified and working!** All tests passing.
+**Status: working glib fix** Most tests passing.
 
 Minimal reproduction and fix for GLib's broken socket event delivery on Windows, which prevented Twisted's GI/GTK reactor from working reliably.
 
