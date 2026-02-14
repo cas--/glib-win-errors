@@ -42,8 +42,17 @@ esac
 if [ "$MODE" != "test" ]; then
     echo "=== Step 1: Generating and applying patch ==="
 
-    # Unified script does: git diff → generate → copy → register
-    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/apply-glib-patch.ps1 -source glib-source"
+    # Generate patch on Linux (glib-source is a subtree, no .git on Windows)
+    # Find the subtree merge commit (first commit that added giowin32.c)
+    BASELINE=$(git log --format='%H' --reverse -- shared/glib-source/glib/giowin32.c | head -1)
+    mkdir -p shared/patches
+    git diff "$BASELINE" -- shared/glib-source/glib/giowin32.c \
+        | sed 's|a/shared/glib-source/|a/|;s|b/shared/glib-source/|b/|' \
+        > shared/patches/003-fix-socket-reregistration.patch
+    echo "  Generated patch ($(wc -l < shared/patches/003-fix-socket-reregistration.patch) lines)"
+
+    # Apply on Windows: copy to gvsbuild + register
+    ./winssh "powershell -ExecutionPolicy Bypass -File $SHARED_DIR/scripts/apply-glib-patch.ps1 -patch 003-fix-socket-reregistration"
 
     # Rebuild GLib via gvsbuild
     echo ""

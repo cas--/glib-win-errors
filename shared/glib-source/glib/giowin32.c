@@ -870,8 +870,9 @@ g_io_win32_check (GSource *source)
       if (channel->last_events & FD_WRITE)
 	{
 	  if (channel->debug)
-	    g_print (" sock=%d event=%p last_events has FD_WRITE",
-		     channel->fd, (HANDLE) watch->pollfd.fd);
+	    g_print (" sock=%d event=%p last_events has FD_WRITE%s",
+		     channel->fd, (HANDLE) watch->pollfd.fd,
+		     (channel->last_events & FD_CLOSE) ? " (FD_CLOSE also in last_events!)" : "");
 	}
       else
 	{
@@ -885,6 +886,13 @@ g_io_win32_check (GSource *source)
 		     channel->fd, 
 		     event_mask_to_string (events.lNetworkEvents));
 	  
+	  if (events.lNetworkEvents & FD_CLOSE)
+	    {
+	      if (channel->debug)
+		g_print ("\n  FD_CLOSE received! iErrorCode[FD_CLOSE_BIT]=%d",
+			 events.iErrorCode[FD_CLOSE_BIT]);
+	    }
+
 	  if (watch->pollfd.revents != 0 &&
 	      events.lNetworkEvents == 0 &&
 	      !(channel->event_mask & FD_WRITE))
@@ -936,8 +944,18 @@ g_io_win32_check (GSource *source)
 	      else
 		watch->pollfd.revents |= (G_IO_HUP | G_IO_ERR);
 	    }
-	  if (watch->pollfd.revents == 0 && (channel->last_events & (FD_CLOSE)))
-	    watch->pollfd.revents |= G_IO_HUP;
+	}
+
+      /* FD_CLOSE is edge-triggered: WSAEnumNetworkEvents() reports it
+       * only once.  Always map it to G_IO_HUP regardless of what other
+       * events (FD_READ, FD_WRITE) arrived in the same call, otherwise
+       * the application never learns the peer closed the connection.
+       */
+      if (channel->last_events & FD_CLOSE)
+	{
+	  if (channel->debug)
+	    g_print ("\n  FD_CLOSE -> G_IO_HUP");
+	  watch->pollfd.revents |= G_IO_HUP;
 	}
 
       /* Regardless of WSAEnumNetworkEvents() result, if watching for

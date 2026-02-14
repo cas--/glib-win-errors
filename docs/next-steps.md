@@ -11,19 +11,17 @@
 
 ## Immediate Investigations
 
-### 0. Investigate FD_CLOSE / connection error delivery during abortConnection
+### 0. ✅ FD_CLOSE / G_IO_HUP suppression when FD_READ also present (FIXED)
 
-**What:** Twisted's `test_resumeProducingThrows` (abort test) times out on Windows with the GI reactor. The connection reset (RST) event never gets delivered to Twisted.
+**What:** When `FD_CLOSE` and `FD_READ` arrive together from `WSAEnumNetworkEvents()`, GLib suppressed `G_IO_HUP` because the mapping was gated on `revents == 0`. Since `FD_READ` already set `revents` to `G_IO_IN`, the `FD_CLOSE → G_IO_HUP` mapping was skipped. `FD_CLOSE` is edge-triggered and never fires again, so the application never learned the peer closed.
 
-**Root Cause (suspected):** Same class of bug as the `FD_WRITE` fix — `FD_CLOSE` is edge-triggered on Windows and may be lost during the source_remove/io_add_watch cycle that `abortConnection` triggers. In `check()`, `FD_CLOSE` → `G_IO_HUP` mapping is gated behind `last_events` not having `FD_WRITE` (line 939), which could suppress it.
+**Root Cause:** In `check()`, `FD_CLOSE → G_IO_HUP` was inside the `else` branch of `if (last_events & FD_WRITE)` AND gated on `revents == 0`.
 
-**Action Required:**
-1. Run `test_resumeProducingThrows` with GLib debug logging (`G_WIN32_DEBUG=1`) to see what events are delivered
-2. Check if `FD_CLOSE` fires at all after the abort, or is lost during re-registration
-3. If lost: extend the `event_mask` reset fix to cover `FD_CLOSE` delivery
-4. Related to FD_CLOSE stickiness investigation below (#2)
+**Fix:** Moved `FD_CLOSE → G_IO_HUP` mapping outside the `else` block and removed the `revents == 0` gate. Now `G_IO_HUP` is always OR'd into `revents` when `FD_CLOSE` is present, regardless of other events.
 
-**Priority:** High - Blocks Twisted test suite passing
+**Test:** `test_04_hup_with_pending_data` - sends data then closes remote end, triggering `FD_READ+FD_CLOSE` together. Confirmed: fails without fix (10.7s timeout), passes with fix (0.04s).
+
+**Note:** Twisted's `test_resumeProducingThrows` still times out despite `G_IO_HUP` being correctly delivered. Debug output confirms GLib delivers `IN|HUP` to Twisted. The remaining hang is a Twisted-level issue (likely in abort connection handling), not a GLib issue
 
 ---
 
@@ -156,7 +154,7 @@ gboolean callback(GIOChannel *chan, ...) {
 - ✅ Same channel reuse (exists)
 - ⚠️ Buffered line reading (missing)
 - ⚠️ Multiple conditions watch (missing - but may be separate bug #338943)
-- ⚠️ FD_CLOSE handling (missing)
+- ✅ FD_CLOSE with pending data (exists - test_04)
 
 **Action Required:**
 1. Expand `test-socket-reregistration.c` or create separate test files

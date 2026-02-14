@@ -166,6 +166,54 @@ class TestGLibSocketBugs:
         assert cycle["count"] >= cycle["target_cycles"], \
             f"Stalled after {cycle['count']}/{cycle['target_cycles']} cycles"
 
+    def test_04_hup_with_pending_data(self):
+        """Test 4: G_IO_HUP delivery when FD_CLOSE arrives with FD_READ.
+
+        When the remote end sends data and then closes, WSAEnumNetworkEvents
+        returns FD_READ|FD_CLOSE together. GLib must deliver G_IO_HUP even
+        though FD_READ already set revents to G_IO_IN. Without the fix,
+        G_IO_HUP is suppressed because the mapping is gated on revents == 0.
+        """
+        client, peer = create_connected_pair()
+        loop = GLib.MainLoop()
+        result = {"hup": False, "reads": 0}
+        start = time.time()
+
+        def on_event(fd, condition):
+            if condition & GLib.IOCondition.HUP:
+                result["hup"] = True
+                result["elapsed"] = time.time() - start
+                loop.quit()
+                return False
+            if condition & GLib.IOCondition.IN:
+                result["reads"] += 1
+                # Drain any data
+                try:
+                    client.recv(4096)
+                except BlockingIOError:
+                    pass
+            return True
+
+        def on_timeout():
+            result["elapsed"] = time.time() - start
+            loop.quit()
+            return False
+
+        target = make_watch_target(client.fileno())
+        GLib.io_add_watch(target, GLib.IOCondition.IN | GLib.IOCondition.HUP, on_event)
+        GLib.timeout_add_seconds(TIMEOUT_SECONDS, on_timeout)
+
+        # Send data and close — triggers FD_READ + FD_CLOSE together
+        peer.send(b"hello")
+        time.sleep(0.01)
+        peer.close()
+
+        loop.run()
+        client.close()
+
+        assert result["hup"], \
+            f"G_IO_HUP never delivered (got {result['reads']} reads, waited {result.get('elapsed', '?'):.1f}s)"
+
 
 if __name__ == '__main__':
     print("=" * 70)
