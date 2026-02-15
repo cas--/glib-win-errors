@@ -6,10 +6,11 @@ __pycache__/
 patches/active.patch
 
 # Test artifacts
-shared/test-report.json
+shared/**/test-report.json
 shared/*.exe
 shared/*.pdb
 shared/__pycache__/
+test-results/
 
 # Build artifacts
 *.o

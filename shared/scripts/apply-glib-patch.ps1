@@ -1,22 +1,16 @@
-# Unified GLib patch management for gvsbuild
-# Generates patch from git diff OR applies existing patch
-# Handles: generate, copy to both dirs, register in both classes, verify
+# Apply existing GLib patch to gvsbuild
+# Handles: copy to both dirs, register in both classes, verify
+#
+# NOTE: Patches must be generated on Linux host (glib-source is git subtree)
+#       Use ./glib-build-test.sh patch to generate patches
 #
 # Usage:
-#   apply-glib-patch.ps1 -source glib-source      # Generate from git diff
-#   apply-glib-patch.ps1 -patch 003               # Use existing patch
-#   apply-glib-patch.ps1 -patch 003.patch         # Use existing patch
-#   apply-glib-patch.ps1 -source glib-source -name 003-debug  # Custom name
+#   apply-glib-patch.ps1 -patch 003               # Apply existing patch
+#   apply-glib-patch.ps1 -patch 003.patch         # Apply existing patch
 
 param(
-    [Parameter(Mandatory=$false)]
-    [string]$source,
-
-    [Parameter(Mandatory=$false)]
+    [Parameter(Mandatory=$true)]
     [string]$patch,
-
-    [Parameter(Mandatory=$false)]
-    [string]$name = "003-fix-socket-reregistration",
 
     [Parameter(Mandatory=$false)]
     [switch]$noReset = $false
@@ -30,19 +24,14 @@ $patchDirGlib = "$gvsbuildRoot\gvsbuild\patches\glib"
 $sharedDir = "C:\Users\Docker\Desktop\Shared"
 
 # Validate parameters
-if (-not $source -and -not $patch) {
-    Write-Host "ERROR: Must specify either -source or -patch" -ForegroundColor Red
+if (-not $patch) {
+    Write-Host "ERROR: Must specify -patch parameter" -ForegroundColor Red
     Write-Host ""
     Write-Host "Usage:"
-    Write-Host "  apply-glib-patch.ps1 -source glib-source        # Generate from git diff"
-    Write-Host "  apply-glib-patch.ps1 -patch 003                 # Use existing patch"
-    Write-Host "  apply-glib-patch.ps1 -patch 003.patch           # Use existing patch"
-    Write-Host "  apply-glib-patch.ps1 -source glib-source -name 003-debug"
-    exit 1
-}
-
-if ($source -and $patch) {
-    Write-Host "ERROR: Cannot specify both -source and -patch" -ForegroundColor Red
+    Write-Host "  apply-glib-patch.ps1 -patch 003                 # Apply existing patch"
+    Write-Host "  apply-glib-patch.ps1 -patch 003.patch           # Apply existing patch"
+    Write-Host ""
+    Write-Host "NOTE: Generate patches on Linux with: ./glib-build-test.sh patch"
     exit 1
 }
 
@@ -51,106 +40,52 @@ Write-Host "   GLib Patch Application - gvsbuild                   " -Foreground
 Write-Host "=======================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Determine patch file and source
-if ($source) {
-    # Generate mode
-    $glibSourceDir = Join-Path $sharedDir $source
-
-    if (-not (Test-Path $glibSourceDir)) {
-        Write-Host "ERROR: Source directory not found: $glibSourceDir" -ForegroundColor Red
-        exit 1
-    }
-
-    # Normalize patch name
-    $patchFile = $name
-    if ($patchFile -notmatch '\.patch$') {
-        $patchFile = "$patchFile.patch"
-    }
-
-    Write-Host "Mode: " -NoNewline
-    Write-Host "Generate from git diff" -ForegroundColor Yellow
-    Write-Host "Source: $glibSourceDir"
-    Write-Host "Output: $patchFile"
-    Write-Host ""
-
-    # Generate patch from git diff
-    Write-Host "[1/6] Generating patch from git diff..." -ForegroundColor Cyan
-    Push-Location $glibSourceDir
-
-    $patchContent = git diff glib/giowin32.c 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "      ERROR: git diff failed" -ForegroundColor Red
-        Pop-Location
-        exit 1
-    }
-
-    if ([string]::IsNullOrWhiteSpace($patchContent)) {
-        Write-Host "      ERROR: No changes detected in glib/giowin32.c" -ForegroundColor Red
-        Write-Host "      Edit the file first: $glibSourceDir\glib\giowin32.c" -ForegroundColor Yellow
-        Pop-Location
-        exit 1
-    }
-
-    # Save patch to shared/patches/
-    $patchesDir = Join-Path (Split-Path $glibSourceDir -Parent) "patches"
-    New-Item -ItemType Directory -Force -Path $patchesDir | Out-Null
-    $sourcePatch = Join-Path $patchesDir $patchFile
-
-    Set-Content -Path $sourcePatch -Value $patchContent -NoNewline
-    Pop-Location
-
-    $lines = ($patchContent -split "`n").Count
-    Write-Host "      [OK] Generated $lines lines" -ForegroundColor Green
-    Write-Host "      [OK] Saved to: $sourcePatch" -ForegroundColor Green
-    Write-Host ""
-
-} else {
-    # Use existing patch mode
-    $patchFile = $patch
-    if ($patchFile -notmatch '\.patch$') {
-        $patchFile = "$patchFile.patch"
-    }
-
-    Write-Host "Mode: " -NoNewline
-    Write-Host "Use existing patch" -ForegroundColor Yellow
-    Write-Host "Patch: $patchFile"
-    Write-Host ""
-
-    # Find source patch
-    $sourcePatch = $null
-    $searchPaths = @(
-        $patchFile,
-        (Join-Path $sharedDir "patches\$patchFile"),
-        (Join-Path $sharedDir $patchFile)
-    )
-
-    foreach ($path in $searchPaths) {
-        if (Test-Path $path) {
-            $sourcePatch = $path
-            break
-        }
-    }
-
-    if (-not $sourcePatch) {
-        Write-Host "ERROR: Patch not found" -ForegroundColor Red
-        Write-Host "Searched:"
-        foreach ($path in $searchPaths) {
-            Write-Host "  - $path"
-        }
-        exit 1
-    }
-
-    Write-Host "[1/6] Using existing patch..." -ForegroundColor Cyan
-    Write-Host "      [OK] Found: $sourcePatch" -ForegroundColor Green
-    Write-Host ""
+# Normalize patch filename
+$patchFile = $patch
+if ($patchFile -notmatch '\.patch$') {
+    $patchFile = "$patchFile.patch"
 }
+
+Write-Host "Applying patch: " -NoNewline
+Write-Host $patchFile -ForegroundColor Yellow
+Write-Host ""
+
+# Find source patch
+Write-Host "[1/5] Locating patch file..." -ForegroundColor Cyan
+$sourcePatch = $null
+$searchPaths = @(
+    $patchFile,
+    (Join-Path $sharedDir "patches\$patchFile"),
+    (Join-Path $sharedDir $patchFile)
+)
+
+foreach ($path in $searchPaths) {
+    if (Test-Path $path) {
+        $sourcePatch = $path
+        break
+    }
+}
+
+if (-not $sourcePatch) {
+    Write-Host "      ERROR: Patch not found" -ForegroundColor Red
+    Write-Host "      Searched:"
+    foreach ($path in $searchPaths) {
+        Write-Host "        - $path"
+    }
+    Write-Host ""
+    Write-Host "      Generate patch on Linux: ./glib-build-test.sh patch" -ForegroundColor Yellow
+    exit 1
+}
+
+Write-Host "      [OK] Found: $sourcePatch" -ForegroundColor Green
+Write-Host ""
 
 $patchDestGlibBase = "$patchDirBase\$patchFile"
 $patchDestGlib = "$patchDirGlib\$patchFile"
 
 # Step 2: Optional reset
 if (-not $noReset) {
-    Write-Host "[2/6] Resetting to clean state..." -ForegroundColor Cyan
+    Write-Host "[2/5] Resetting to clean state..." -ForegroundColor Cyan
     Push-Location $gvsbuildRoot
 
     git checkout gvsbuild/projects/glib.py 2>&1 | Out-Null
@@ -163,12 +98,12 @@ if (-not $noReset) {
     Write-Host "      [OK] Reset complete" -ForegroundColor Green
     Write-Host ""
 } else {
-    Write-Host "[2/6] Skipping reset (use without -noReset to reset)" -ForegroundColor Gray
+    Write-Host "[2/5] Skipping reset (use without -noReset to reset)" -ForegroundColor Gray
     Write-Host ""
 }
 
 # Step 3: Find insertion point
-Write-Host "[3/6] Finding insertion point..." -ForegroundColor Cyan
+Write-Host "[3/5] Finding insertion point..." -ForegroundColor Cyan
 
 $patches = Get-ChildItem $patchDirGlib -Filter "*.patch" |
     Where-Object { $_.Name -match '^\d+' } |
@@ -188,7 +123,7 @@ Write-Host "      [OK] Insertion point found" -ForegroundColor Green
 Write-Host ""
 
 # Step 4: Copy patch files
-Write-Host "[4/6] Copying patch file..." -ForegroundColor Cyan
+Write-Host "[4/5] Copying patch file..." -ForegroundColor Cyan
 
 Copy-Item $sourcePatch $patchDestGlibBase -Force
 Copy-Item $sourcePatch $patchDestGlib -Force
@@ -203,7 +138,7 @@ if ((Test-Path $patchDestGlibBase) -and (Test-Path $patchDestGlib)) {
 Write-Host ""
 
 # Step 5: Register in glib.py
-Write-Host "[5/6] Registering in glib.py..." -ForegroundColor Cyan
+Write-Host "[5/5] Registering in glib.py..." -ForegroundColor Cyan
 
 $content = Get-Content $glibPy -Raw
 
@@ -223,8 +158,9 @@ if ($content -match [regex]::Escape($patchFile)) {
 }
 Write-Host ""
 
-# Step 6: Verify
-Write-Host "[6/6] Verification..." -ForegroundColor Cyan
+# Verify
+Write-Host ""
+Write-Host "Verification..." -ForegroundColor Cyan
 
 $errors = @()
 
